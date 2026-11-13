@@ -24,7 +24,7 @@ Build the room in Blender with Python scripts in `blender/`. Light it with the d
 - Put the baked maps in `room/light/dusk/`. Every baked surface must take its light map from `room/light/<state>/`, chosen by `?light=<state>`, so that night and dawn can be added later as new bakes with no code change. Bake only dusk now.
 - Write the bake so one command re-runs it: `blender -b -P blender/build_room.py -- --light dusk`.
 - Keep each Blender job under 10 minutes. Test with small sizes and few samples first, and do the full-quality bake once, at the end.
-- Find the Blender executable before you start. If Blender is not installed, stop and tell me.
+- Blender 5.3 is installed at `C:\Program Files\Blender Foundation\Blender 5.3\blender.exe`. It is not on the PATH, so call it by that full path. It runs headless, and Cycles sees the RTX 2060 Super through OptiX and CUDA. Bake on the GPU.
 
 ## Live parts on top of the bake
 

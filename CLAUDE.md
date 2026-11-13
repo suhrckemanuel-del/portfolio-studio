@@ -8,7 +8,7 @@ Audience: hiring managers for AI strategy and founder's associate roles first, v
 
 - `index.html`: the 3D room (entry file).
 - `room/`: room code, glTF, baked light textures. `room/light/<state>/` holds one set of baked maps per light state (`dusk` first; `night`, `dawn` later).
-- `blender/`: Python scripts that build and bake the room. No hand-edited .blend work.
+- `blender/`: Python scripts that build and bake the room. No hand-edited .blend work. Blender 5.3 is at `C:\Program Files\Blender Foundation\Blender 5.3\blender.exe` (not on the PATH); Cycles bakes on the RTX 2060 Super via OptiX.
 - `os/`: the desktop inside the monitor, plain HTML/CSS/JS. `os/apps/<id>/` is one program.
 - `plain/`: the fast text-first page for phones and for readers that are models.
 - `content/`: all words and facts. `projects.json`, `profile.json`, `cases/<id>.md`.
