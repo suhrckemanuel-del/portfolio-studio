@@ -1,0 +1,6 @@
+node_modules/
+shots/
+*.blend1
+blender/tmp/
+.env
+*.env

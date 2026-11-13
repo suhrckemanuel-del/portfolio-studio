@@ -1,0 +1,73 @@
+{
+  "_note": "Single source of truth for all work shown on the site. The 3D room, the desktop programs and the plain page all read this file. Add a project by adding one entry here. Entries with placeholder:true are dummy data for building and must be replaced before launch.",
+  "projects": [
+    {
+      "id": "pipeline",
+      "code": "CSP",
+      "title": "Contractor search pipeline",
+      "type": "Agent system",
+      "summary": "Placeholder summary, one sentence on what it does.",
+      "role": "Builder",
+      "year": 2026,
+      "stack": ["Python", "Claude"],
+      "tags": ["ai", "agents"],
+      "object": { "slot": "shelf-1", "shape": "tower" },
+      "caseStudy": "content/cases/pipeline.md",
+      "demo": null,
+      "links": [],
+      "public": false,
+      "placeholder": true
+    },
+    {
+      "id": "second-brain",
+      "code": "SBR",
+      "title": "Second brain",
+      "type": "Agent system",
+      "summary": "Placeholder summary, one sentence on what it does.",
+      "role": "Builder",
+      "year": 2026,
+      "stack": ["Claude", "Obsidian"],
+      "tags": ["ai", "knowledge"],
+      "object": { "slot": "shelf-2", "shape": "sphere" },
+      "caseStudy": "content/cases/second-brain.md",
+      "demo": null,
+      "links": [],
+      "public": false,
+      "placeholder": true
+    },
+    {
+      "id": "debt-model",
+      "code": "DBT",
+      "title": "Debt model",
+      "type": "Finance",
+      "summary": "Placeholder summary, one sentence on what it does.",
+      "role": "Analyst",
+      "year": 2026,
+      "stack": ["Excel"],
+      "tags": ["finance"],
+      "object": { "slot": "shelf-3", "shape": "prism" },
+      "caseStudy": "content/cases/debt-model.md",
+      "demo": null,
+      "links": [],
+      "public": false,
+      "placeholder": true
+    },
+    {
+      "id": "evidence-agent",
+      "code": "EVA",
+      "title": "Evidence agent",
+      "type": "Agent demo",
+      "summary": "Placeholder summary. An agent that returns cited evidence for a reviewer, on synthetic documents.",
+      "role": "Builder",
+      "year": 2026,
+      "stack": ["Claude"],
+      "tags": ["ai", "finance"],
+      "object": { "slot": "shelf-4", "shape": "cube" },
+      "caseStudy": "content/cases/evidence-agent.md",
+      "demo": "os/apps/evidence-agent",
+      "links": [],
+      "public": false,
+      "placeholder": true
+    }
+  ]
+}
