@@ -123,6 +123,10 @@ const card = $('card'), leaveBtn = $('leave'), ui = $('ui');
 
 function setMode(m) { mode = m; document.body.dataset.mode = m; }
 
+// The link to the desktop inside the monitor (os/shell.js). Three messages, see room/README.md.
+const tell = msg => { try { monitor.frame.contentWindow?.postMessage(msg, location.origin); } catch { /* page not there yet */ } };
+const tellInside = () => tell({ type: 'studio:inside', inside: mode === 'screen' });
+
 async function flyIn() {
   if (mode !== 'room') return;
   setMode('flying');
@@ -142,6 +146,7 @@ function arrive() {
   canvas.style.opacity = '';
   setMode('screen');
   leaveBtn.hidden = false;
+  tellInside();
 }
 async function flyOut() {
   if (mode !== 'screen') return;
@@ -149,6 +154,7 @@ async function flyOut() {
   monitor.leave();
   canvas.style.visibility = '';
   setMode('flying');
+  tellInside();
   await director.go(narrow() ? SHOTS.narrow : SHOTS.desk, 2.3, ease.inOut);
   lastShot = narrow() ? SHOTS.narrow : SHOTS.desk;
   setMode('room');
@@ -166,19 +172,29 @@ function openCard(item) {
   }));
   $('card-summary').textContent = p.summary || '';
   const link = $('card-link');
-  link.hidden = !p.caseStudy; if (p.caseStudy) link.href = p.caseStudy;
+  link.hidden = !p.caseStudy; if (p.caseStudy) link.href = 'os/index.html#cases/' + encodeURIComponent(p.id);
   card.hidden = false;
   requestAnimationFrame(() => card.classList.add('open'));
   setMode('card');
   director.go(objectShot(item.base), 1.7, ease.inOut);
 }
-function closeCard() {
+function closeCard(stay) {
   if (mode !== 'card') return;
   card.classList.remove('open');
   setTimeout(() => { if (mode !== 'card') card.hidden = true; }, 350);
   current = null; shelf.hold(null);
   setMode('room');
-  director.go(lastShot, 1.7, ease.inOut);
+  if (stay !== true) director.go(lastShot, 1.7, ease.inOut);
+}
+// "Open case" on the shelf card: close the card, open the project on the desktop, fly into the screen.
+// The camera goes to the desk first: the straight line from the shelf to the monitor runs through the plant.
+async function openCase(e) {
+  if (mode !== 'card' || !current || e.button || e.metaKey || e.ctrlKey || e.shiftKey) return;
+  e.preventDefault();
+  tell({ type: 'studio:open', app: 'cases', arg: current.project.id });
+  closeCard(true);
+  await director.go(narrow() ? SHOTS.narrow : SHOTS.desk, 1.5, ease.inOut);
+  flyIn();      // does nothing if the visitor has started something else in the meantime
 }
 
 // ------------------------------------------------------------------ input
@@ -210,9 +226,15 @@ canvas.addEventListener('click', e => {
 });
 const onKey = e => { if (e.key === 'Escape') { if (mode === 'card') closeCard(); else if (mode === 'screen') flyOut(); } };
 addEventListener('keydown', onKey);
-monitor.frame.addEventListener('load', () => { try { monitor.frame.contentWindow.addEventListener('keydown', onKey); } catch { /* other origin */ } });
+// Inside the screen the desktop has the keyboard. It closes its own windows with Escape and asks to leave when none is open.
+addEventListener('message', e => {
+  if (e.source !== monitor.frame.contentWindow || e.origin !== location.origin) return;
+  if (e.data && e.data.type === 'studio:leave') flyOut();
+});
+monitor.frame.addEventListener('load', tellInside);
 leaveBtn.addEventListener('click', flyOut);
 $('card-close').addEventListener('click', closeCard);
+$('card-link').addEventListener('click', openCase);
 addEventListener('resize', fit);
 
 // ------------------------------------------------------------------ frame loop

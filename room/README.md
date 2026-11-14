@@ -23,7 +23,7 @@ Read `CLAUDE.md` in the project root first. Its six contracts hold here.
 | `fx.js` | Glass reflection, dust, lamp halo. |
 | `room.css` | Title, shelf card, buttons. |
 
-Check your work with `npm run visit -- --tag <name>` (add `--uncapped` to see the frame rate without the 60 fps limit: about 880 at 1920x1080 on the RTX 2060 Super). It saves eight screenshots to `shots/` (wide, shelf, card, desk, three of the flight, back) and prints frame rate, errors and outside hosts. `npm run check` takes one screenshot of any URL query. Read every screenshot.
+Check your work with `npm run visit -- --tag <name>` (add `--uncapped` to see the frame rate without the 60 fps limit: about 880 at 1920x1080 on the RTX 2060 Super). It saves the room shots to `shots/` (wide, shelf, card, desk, three of the flight, back), then the inside of the desktop (case list, one case, About, Colophon, a case opened from the shelf card), and prints frame rate, errors and outside hosts. `npm run check` takes one screenshot of any URL query. Read every screenshot.
 
 ## Re-run the bake
 
@@ -76,6 +76,20 @@ All in `shots.js`.
 - The iframe is always laid out at the window size. `Monitor.resize` scales the monitor's height so the screen has the window's proportions (between 1.3 and 2.7).
 - The monitor is curved, the page is flat. While the camera flies in, `uFly` goes from 0 to 1 and flattens the monitor (`FLATTEN` in `materials.js`, same formula in `screen.js`).
 - On arrival `Monitor.enter()` adds the class `inside`: all transforms are switched off and the page takes input. `window.studio.arrival` reports how far the 3D-placed page was from the window edges at that moment. It should be under 0.1 px.
+
+## The link to the desktop
+
+The room and the page inside the monitor (`os/shell.js`) talk with `postMessage`. Three messages, and no others. Both sides only accept messages from the other window on the same origin. The room's part is in `main.js` (`tell`, `tellInside`, `openCase` and the `message` listener).
+
+| Direction | Message | When |
+| --- | --- | --- |
+| Room to desktop | `{ type: 'studio:inside', inside: true | false }` | The camera arrives (`arrive`), starts to leave (`flyOut`), and once when the page has loaded. |
+| Desktop to room | `{ type: 'studio:leave' }` | Escape with no window open. The room flies out. |
+| Room to desktop | `{ type: 'studio:open', app: 'cases', arg: '<project id>' }` | "Open case" on the shelf card. |
+
+- Inside the screen the desktop has the keyboard. Do not attach key listeners to the iframe's window: Escape there first closes windows, and only then leaves.
+- "Open case" closes the card, moves the camera to the desk shot and then flies in. The detour is on purpose: the straight line from the shelf to the monitor runs through the plant. The case is opened at the start, so it is already on the monitor while the camera approaches.
+- "Back to the room" stays at the bottom right as the way out that always works. The desktop keeps that corner free.
 
 ## Known limits
 

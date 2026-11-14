@@ -9,12 +9,13 @@ Audience: hiring managers for AI strategy and founder's associate roles first, v
 - `index.html`: the 3D room (entry file).
 - `room/`: room code, glTF, baked light textures. `room/light/<state>/` holds one set of baked maps per light state (`dusk` first; `night`, `dawn` later).
 - `blender/`: Python scripts that build and bake the room. No hand-edited .blend work. Blender 5.3 is at `C:\Program Files\Blender Foundation\Blender 5.3\blender.exe` (not on the PATH); Cycles bakes on the RTX 2060 Super via OptiX.
-- `os/`: the desktop inside the monitor, plain HTML/CSS/JS. `os/apps/<id>/` is one program.
+- `os/`: the desktop inside the monitor, plain HTML/CSS/JS. `os/apps/<id>/` is one program, listed in `os/apps/apps.json`. `os/lib/markdown.js` is the Markdown reader. See `os/README.md`.
 - `plain/`: the fast text-first page for phones and for readers that are models.
-- `content/`: all words and facts. `projects.json`, `profile.json`, `cases/<id>.md`.
+- `content/`: all words and facts. `projects.json`, `profile.json`, `cases/<id>.md`, `colophon.md`.
 - `vendor/three/`: local three.js 0.187 (`three`, `three/addons/` via the import map). No CDN.
-- `tools/serve.mjs`: local server. `tools/check.mjs`: headless Chrome on the real GPU, screenshots to `shots/`, frame rate, console errors.
-- `prompts/`: the build prompts, one per run.
+- `tools/serve.mjs`: local server. `tools/check.mjs`: headless Chrome on the real GPU, screenshots to `shots/`, frame rate, console errors. `tools/visit.mjs` (`npm run visit`): the scripted visit, all standard screenshots of the room and the desktop in one run.
+- `prompts/`: the build prompts, one per run. `prompts/README.md` is the working method, `prompts/review.md` the review.
+- `AUDIT.md`: open findings, by id.
 
 ## Contracts
 
@@ -36,6 +37,17 @@ Audience: hiring managers for AI strategy and founder's associate roles first, v
 - Say plainly that the site was built with an AI agent. No "one prompt" claims.
 - Check visual work with `npm run check` and read every screenshot before calling it done.
 
+## Every run
+
+Work the way `prompts/README.md` says. In short:
+
+1. Read this file, the run's prompt and the README of each folder you touch. Run `npm run visit -- --tag before` and read the screenshots.
+2. Build a complete first version, then make it correct: no console errors, arrival under 0.1 px, 60 fps, no host but Google Fonts.
+3. Improvement rounds: run the visit, read every screenshot, name the three weakest things, fix them, repeat.
+4. Probe behaviour with a throwaway script. Check 1366x768, 2560x1080 and 390x844.
+5. Update the READMEs for the next model. Leave the work uncommitted and report in five lines, flaws included.
+6. A fresh session reviews with `prompts/review.md` before anything is committed.
+
 ## Who does what
 
-Fable: the room, the bake pipeline, the camera, the look of the desktop shell, a final art pass. Opus and Sonnet: programs, content, the plain page, extra light states, fixes.
+Fable: the room, the bake pipeline, the camera, the look of the desktop shell, a final art pass. Opus and Sonnet: programs, content, the plain page, extra light states, fixes. Runs 3 to 6 in `prompts/` are written for Opus. The look of the room and of the desktop shell is settled: later runs build inside it and do not restyle it.
