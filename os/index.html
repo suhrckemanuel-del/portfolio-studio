@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Desktop</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Placeholder desktop for the room build: a wallpaper, a clock and the name.
+   Run 2 replaces this file with the real shell. Sizes follow the window so it reads
+   both across the room and full screen. */
+:root { --ink: #eef3ff; --dim: rgba(238, 243, 255, 0.66); --sans: 'Instrument Sans', 'Segoe UI', system-ui, sans-serif; --mono: 'IBM Plex Mono', ui-monospace, Consolas, monospace; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #0a1a44; color: var(--ink); font-family: var(--sans); }
+#wall { position: fixed; inset: 0;
+  background:
+    radial-gradient(120% 90% at 78% 112%, rgba(255, 150, 80, 0.30) 0%, rgba(255, 150, 80, 0) 46%),
+    radial-gradient(90% 120% at 12% -10%, #3f7dff 0%, rgba(63, 125, 255, 0) 60%),
+    linear-gradient(160deg, #1b46b8 0%, #12307f 46%, #0a1a4c 100%); }
+#wall::after { content: ''; position: absolute; inset: 0; opacity: 0.5;
+  background: repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.045) 0 1px, transparent 1px 9vmin); }
+#bar { position: fixed; left: 0; right: 0; top: 0; height: max(4.4vh, 30px); display: flex; align-items: center; justify-content: space-between;
+  padding: 0 max(1.6vw, 14px); font: 500 max(1.55vh, 12px)/1 var(--mono); background: rgba(6, 14, 40, 0.34); backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.10); }
+#bar span:last-child { color: var(--dim); }
+main { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; }
+#clock { font-size: 22vh; line-height: 0.95; font-weight: 500; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+#date { margin-top: 2.2vh; font: 400 max(2.3vh, 13px)/1 var(--mono); color: var(--dim); }
+#name { margin-top: 5vh; font-size: max(3.4vh, 16px); font-weight: 500; }
+</style>
+</head>
+<body>
+<div id="wall"></div>
+<div id="bar"><span id="bar-name"></span><span id="bar-time"></span></div>
+<main>
+  <div id="clock">00:00</div>
+  <div id="date"></div>
+  <div id="name"></div>
+</main>
+<script type="module">
+const pad = n => String(n).padStart(2, '0');
+function tick() {
+  const d = new Date(), t = pad(d.getHours()) + ':' + pad(d.getMinutes());
+  document.getElementById('clock').textContent = t;
+  document.getElementById('bar-time').textContent = t;
+  document.getElementById('date').textContent = d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+}
+tick(); setInterval(tick, 1000);
+try {
+  const profile = await (await fetch('../content/profile.json')).json();
+  document.getElementById('name').textContent = profile.name || '';
+  document.getElementById('bar-name').textContent = profile.name || '';
+} catch { /* the desktop still shows the clock */ }
+</script>
+</body>
+</html>

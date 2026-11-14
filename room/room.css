@@ -1,0 +1,83 @@
+:root {
+  --ink: #f3ece4;
+  --dim: rgba(243, 236, 228, 0.62);
+  --line: rgba(243, 236, 228, 0.16);
+  --warm: #ff9a4d;
+  --cool: #7fb0ff;
+  --sans: 'Instrument Sans', 'Segoe UI', system-ui, sans-serif;
+  --mono: 'IBM Plex Mono', ui-monospace, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #07080d; overflow: hidden; color: var(--ink); font-family: var(--sans); }
+
+/* the page inside the monitor sits behind the canvas and shows through the screen */
+#os-layer { position: fixed !important; inset: 0; z-index: 0; visibility: hidden; background: #000; }
+body.ready #os-layer { visibility: visible; }
+#os-layer iframe { border: 0; background: #000; display: block; }
+/* camera has arrived: no 3D transform at all, the page is simply the window */
+#os-layer.inside > div, #os-layer.inside > div > div { transform: none !important; width: 100% !important; height: 100% !important; }
+#os-layer.inside iframe { transform: none !important; position: fixed !important; inset: 0; width: 100% !important; height: 100% !important; }
+
+#room { position: fixed; inset: 0; z-index: 1; width: 100%; height: 100%; display: block; outline: none; }
+/* the room fades in from this veil. The canvas itself stays opaque, or the page behind it would show through */
+#veil { position: fixed; inset: 0; z-index: 5; background: #07080d; pointer-events: none; transition: opacity 1.6s ease; }
+body.ready #veil { opacity: 0; }
+
+#ui { position: fixed; inset: 0; z-index: 2; pointer-events: none; transition: opacity 0.6s ease; opacity: 0; }
+body.ready #ui { opacity: 1; }
+body[data-mode="flying"] #ui, body[data-mode="screen"] #ui { opacity: 0; }
+#ui a { pointer-events: auto; }
+body[data-mode="flying"] #ui a, body[data-mode="screen"] #ui a { pointer-events: none; }
+
+#ui::before { content: ''; position: absolute; left: 0; top: 0; width: min(760px, 100%); height: 300px; pointer-events: none;
+  background: radial-gradient(ellipse at 0% 0%, rgba(7, 8, 13, 0.62) 0%, rgba(7, 8, 13, 0.28) 42%, rgba(7, 8, 13, 0) 70%); }
+/* a soft vignette. It lives in #ui, so it is gone before the camera reaches the screen */
+#ui::after { content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse 75% 80% at 50% 46%, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.34) 100%); }
+#title { position: absolute; left: clamp(20px, 2.6vw, 44px); top: clamp(18px, 2.4vw, 38px); text-shadow: 0 1px 14px rgba(0, 0, 0, 0.6); }
+#name { margin: 0; font-size: clamp(17px, 1.25vw, 22px); font-weight: 500; letter-spacing: 0.01em; }
+#focus { margin: 6px 0 0; font-size: 13px; color: rgba(243, 236, 228, 0.78); }
+#hint { margin: 18px 0 0; font: 400 12px/1.4 var(--mono); color: rgba(243, 236, 228, 0.78); display: flex; align-items: center; gap: 10px; }
+#hint::before { content: ''; width: 18px; height: 1px; background: var(--warm); }
+body[data-mode="card"] #hint { visibility: hidden; }
+
+#links { position: absolute; right: clamp(20px, 2.6vw, 44px); top: clamp(18px, 2.4vw, 38px); }
+#links a, #leave { font: 400 12px/1 var(--mono); color: var(--ink); text-decoration: none; padding: 9px 13px; border: 1px solid var(--line);
+  border-radius: 999px; background: rgba(10, 12, 20, 0.42); backdrop-filter: blur(10px); transition: border-color 0.2s, background 0.2s; }
+#links a:hover, #leave:hover { border-color: rgba(243, 236, 228, 0.5); background: rgba(10, 12, 20, 0.7); }
+#credit { position: absolute; left: clamp(20px, 2.6vw, 44px); bottom: clamp(14px, 2vw, 30px); margin: 0; font: 400 11px/1 var(--mono); color: rgba(243, 236, 228, 0.42); }
+
+/* shelf card: a spec sheet */
+#card { position: fixed; z-index: 3; right: clamp(20px, 6vw, 110px); top: 50%; width: min(400px, calc(100vw - 40px));
+  transform: translateY(-46%); opacity: 0; transition: opacity 0.45s ease 0.25s, transform 0.6s cubic-bezier(.2, .7, .2, 1) 0.25s;
+  padding: 26px 28px 24px; background: rgba(9, 11, 18, 0.74); backdrop-filter: blur(22px) saturate(1.2);
+  border: 1px solid var(--line); border-radius: 4px; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5); }
+#card.open { opacity: 1; transform: translateY(-50%); }
+#card[hidden] { display: none; }
+#card-code { margin: 0; font: 500 12px/1 var(--mono); letter-spacing: 0.14em; color: var(--warm); }
+#card-title { margin: 12px 0 0; font-size: 26px; line-height: 1.15; font-weight: 500; letter-spacing: -0.005em; }
+#card-grid { margin: 22px 0 0; display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--line); }
+#card-grid > div { padding: 12px 0 11px; border-bottom: 1px solid var(--line); }
+#card-grid > div:nth-child(odd) { padding-right: 16px; }
+#card-grid > div:nth-child(even) { padding-left: 16px; border-left: 1px solid var(--line); }
+#card-grid dt { font: 400 11px/1 var(--mono); color: var(--dim); }
+#card-grid dd { margin: 7px 0 0; font-size: 15px; }
+#card-summary { margin: 18px 0 0; font-size: 15px; line-height: 1.5; color: rgba(243, 236, 228, 0.86); }
+#card-link { display: inline-flex; align-items: center; gap: 10px; margin-top: 20px; font: 500 13px/1 var(--mono); color: var(--ink);
+  text-decoration: none; padding: 11px 15px; border: 1px solid rgba(255, 154, 77, 0.55); border-radius: 999px; transition: background 0.2s; }
+#card-link::after { content: ''; width: 16px; height: 1px; background: var(--warm); }
+#card-link:hover { background: rgba(255, 154, 77, 0.14); }
+#card-link[hidden] { display: none; }
+#card-close { position: absolute; right: 18px; top: 20px; font: 400 11px/1 var(--mono); color: var(--dim); background: none; border: 0; cursor: pointer; padding: 6px; }
+#card-close:hover { color: var(--ink); }
+
+#leave { position: fixed; z-index: 4; right: 16px; bottom: 16px; cursor: pointer; opacity: 0.72; }
+#leave:hover { opacity: 1; }
+#leave span { margin-left: 8px; color: var(--dim); }
+#leave[hidden] { display: none; }
+
+@media (max-width: 700px) {
+  #focus { display: none; }
+  #card { right: 20px; top: auto; bottom: 20px; transform: translateY(4%); }
+  #card.open { transform: none; }
+}

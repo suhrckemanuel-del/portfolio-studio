@@ -5,24 +5,41 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Studio</title>
 <link rel="icon" href="data:,">
-<style>html,body{margin:0;height:100%;background:#1A1F2E;overflow:hidden}canvas{display:block}</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="room/room.css">
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
 </head>
 <body>
-<!-- Toolchain placeholder: a turning cube that proves three.js, the server and the browser check work.
-     The room build replaces this file. -->
-<script type="module">
-import * as THREE from 'three';
-const r = new THREE.WebGLRenderer({ antialias: true });
-r.setPixelRatio(Math.min(devicePixelRatio, 2));
-document.body.appendChild(r.domElement);
-const scene = new THREE.Scene();
-const cam = new THREE.PerspectiveCamera(40, 1, 0.1, 50); cam.position.z = 5;
-const cube = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.4, 1.4), new THREE.MeshNormalMaterial());
-scene.add(cube);
-const fit = () => { r.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); };
-addEventListener('resize', fit); fit();
-r.setAnimationLoop(t => { cube.rotation.set(t / 1700, t / 1300, 0); r.render(scene, cam); });
-</script>
+<!-- The desktop inside the monitor: a real page, placed in 3D behind the canvas. See room/screen.js. -->
+<div id="os-layer"></div>
+<canvas id="room"></canvas>
+
+<div id="ui">
+  <header id="title">
+    <h1 id="name"></h1>
+    <p id="focus"></p>
+    <p id="hint">Select the screen or an object on the shelf.</p>
+  </header>
+  <nav id="links">
+    <a href="plain/">View as page</a>
+  </nav>
+  <p id="credit">Built with an AI agent.</p>
+</div>
+
+<aside id="card" hidden aria-live="polite">
+  <button id="card-close" aria-label="Close">Close</button>
+  <p id="card-code"></p>
+  <h2 id="card-title"></h2>
+  <dl id="card-grid"></dl>
+  <p id="card-summary"></p>
+  <a id="card-link" href="#">Open case</a>
+</aside>
+
+<div id="veil"></div>
+<button id="leave" hidden>Back to the room <span>Esc</span></button>
+
+<script type="module" src="room/main.js"></script>
 </body>
 </html>
