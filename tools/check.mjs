@@ -6,6 +6,7 @@
 //   node tools/check.mjs --query "t=4&view=desk" --name desk
 //   node tools/check.mjs --steps steps.json      scripted input, see below
 //   node tools/check.mjs --width 390 --height 844 --name phone
+//   node tools/check.mjs --path "os/index.html#cases/pipeline" --name os-case     another page of the site
 //
 // steps.json is an array, each item one of:
 //   {"wait": 1000}  {"move": [x, y]}  {"click": [x, y]}  {"drag": [x1, y1, x2, y2]}
@@ -26,10 +27,10 @@ let url = arg('url', '');
 let server;
 if (!url) {
   server = spawn(process.execPath, [resolve(root, 'tools/serve.mjs'), port], { stdio: 'ignore' });
-  url = `http://127.0.0.1:${port}/`;
+  url = `http://127.0.0.1:${port}/${arg('path', '')}`;
   await new Promise(r => setTimeout(r, 600));
 }
-if (query) url += (url.includes('?') ? '&' : '?') + query;
+if (query) { const [page, hash] = url.split('#'); url = page + (page.includes('?') ? '&' : '?') + query + (hash ? '#' + hash : ''); }
 await mkdir(resolve(root, 'shots'), { recursive: true });
 
 const browser = await chromium.launch({

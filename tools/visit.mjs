@@ -1,7 +1,9 @@
 // Scripted visit for art review: takes the standard set of screenshots in one run.
 //   node tools/visit.mjs [--tag r3] [--width 1920 --height 1080] [--slot 2] [--uncapped]
-// Saves shots/<tag>-wide, -desk, -shelf, -card, -fly-mid, -fly-late, -fly-end, -back
-// and prints frame rate, console errors, external hosts and how exactly the page met the
+// Saves shots/<tag>-wide, -desk, -shelf, -card, -fly-mid, -fly-late, -fly-end (the idle desktop), -back,
+// then the inside of the desktop: -os-cases (the list), -os-case (one case), -os-about, -os-colophon,
+// and -os-from-card (a case opened with "Open case" on the shelf card).
+// Prints frame rate, console errors, external hosts and how exactly the page met the
 // window at the end of the flight into the screen.
 import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
@@ -67,12 +69,58 @@ await wait(400);
 await shot('fly-end');
 const arrival = await page.evaluate(() => window.studio.arrival);
 const fpsInside = await fps();
+
+// inside the desktop: the programs
+const os = page.frameLocator('#os-layer iframe');
+const windows = () => os.locator('.win').count();
+await os.locator('#icons [data-app="cases"]').click();
+await wait(500);
+await shot('os-cases');
+await os.locator('.case-row').first().click();
+await wait(600);
+await shot('os-case');
+await page.keyboard.press('Escape');               // closes the window, stays inside
+await wait(200);
+const afterFirstEscape = { mode: await mode(), windows: await windows() };
+await os.locator('#icons [data-app="about"]').click();
+await wait(500);
+await shot('os-about');
+await os.locator('#bar-apps [data-app="colophon"]').click();
+await wait(500);
+await shot('os-colophon');
 await page.keyboard.press('Escape');
+await page.keyboard.press('Escape');
+await wait(200);
+const insideIdle = { mode: await mode(), windows: await windows() };
+
+await page.keyboard.press('Escape');               // no window open: leaves to the room
 await wait(2800);
 await shot('back');
 const back = await mode();
 
-console.log(JSON.stringify({ viewport: `${width}x${height}`, fpsWide, fpsInside, modeAfterEscape: back, arrival,
+// "Open case" on the shelf card: the card closes, the camera flies in, the case is open on arrival
+await page.evaluate(() => { window.studio.director.go(window.studio.SHOTS.shelf, 0.4); });
+await wait(900);
+const item2 = await project(`s => s.shelf.items[${slot}].hit.position`);
+await page.mouse.click(item2[0], item2[1]);
+await wait(2400);
+let fromCard = 'no card opened: at this window size the shelf object is not under the pointer';
+if (await mode() === 'card') {
+  await page.click('#card-link');
+  await wait(2600);
+  await shot('card-fly');
+  await page.waitForFunction(() => window.studio.mode === 'screen', null, { timeout: 8000 });
+  await wait(400);
+  await shot('os-from-card');
+  fromCard = { arrival: await page.evaluate(() => window.studio.arrival), windows: await windows(),
+    address: await page.evaluate(() => document.querySelector('#os-layer iframe').contentWindow.location.hash) };
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await wait(2800);
+  fromCard.modeAfterTwoEscapes = await mode();
+}
+
+console.log(JSON.stringify({ viewport: `${width}x${height}`, fpsWide, fpsInside, afterFirstEscape, insideIdle, modeAfterEscape: back, arrival, fromCard,
   externalHosts: [...hosts], errors }, null, 2));
 await browser.close();
 server.kill();
