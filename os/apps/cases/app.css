@@ -59,3 +59,9 @@
   .case-year { grid-column: 3; grid-row: 1; }
   .case-go { display: none; }
 }
+
+/* ---- a video in the reader: its own file, with controls; it never plays by itself */
+.case-video { margin: 32px 0 0; }
+.case-video video { display: block; width: 100%; border-radius: 6px; background: var(--ink); }
+.case-transcript { margin: 40px 0 0; }
+.case-transcript + .prose { margin-top: 16px; }

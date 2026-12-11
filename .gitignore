@@ -4,3 +4,4 @@ shots/
 blender/tmp/
 .env
 *.env
+dist/

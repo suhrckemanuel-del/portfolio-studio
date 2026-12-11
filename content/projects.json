@@ -1,8 +1,9 @@
 {
-  "_note": "Single source of truth for all work shown on the site. The 3D room, the desktop programs and the plain page all read this file. Add a project by adding one entry here. Every fact here and in content/cases/ is checked against career/evidence-ledger.yaml in the second-brain vault; keep it that way. Entries with placeholder:true are dummy data for building and must be replaced before launch. Client and employer work stays anonymized; the one exception, confirmed by the owner on 11 Dec 2026, is 180 Degrees Consulting Delft & Rotterdam, the owner's own organisation, named in the client outreach case.",
+  "_note": "Single source of truth for every piece shown: case studies, demos, videos, memos and library items. The room, the site in the monitor and the built pages all read this file. Add a piece by adding one entry and its files; content/README.md lists the fields of each kind, npm run validate checks them. Every fact here and in content/cases/ is checked against career/evidence-ledger.yaml in the second-brain vault; keep it that way. Entries with placeholder:true are dummy data for building and must be replaced before launch. Client and employer work stays anonymized; the one exception, confirmed by the owner on 11 Dec 2026, is 180 Degrees Consulting Delft & Rotterdam, the owner's own organisation, named in the client outreach case.",
   "projects": [
     {
       "id": "solar-bond",
+      "kind": "case",
       "code": "SOL",
       "title": "Two-roof solar bond",
       "type": "Finance case",
@@ -23,6 +24,7 @@
     },
     {
       "id": "client-outreach",
+      "kind": "case",
       "code": "OUT",
       "title": "Client outreach system",
       "type": "Agent system",
@@ -42,6 +44,7 @@
     },
     {
       "id": "contractor-search",
+      "kind": "case",
       "code": "CSP",
       "title": "Contractor search",
       "type": "Client build",
@@ -59,6 +62,7 @@
     },
     {
       "id": "evidence-agent",
+      "kind": "case",
       "code": "EVA",
       "title": "Evidence agent",
       "type": "Agent system",
@@ -76,6 +80,7 @@
     },
     {
       "id": "bdr-pipeline",
+      "kind": "case",
       "code": "BDR",
       "title": "BDR pipeline",
       "type": "Agent workflow",
@@ -95,6 +100,7 @@
     },
     {
       "id": "funding-radar",
+      "kind": "case",
       "code": "RAD",
       "title": "Funding radar",
       "type": "Research tool",

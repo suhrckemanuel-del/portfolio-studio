@@ -76,7 +76,15 @@ books: c => [0, 1, 2].map(k => part(box(0.2, 0.035, 0.14), k === 1 ? PAPER : c, 
 
 Done for you by the `Shelf` class, nothing to do per shape: all parts are merged into one geometry (one draw call per object), the plinth is sized to the body's footprint (at least 0.17 x 0.17), and the hit box is the object's bounds plus a margin, never smaller than 0.34 x 0.44 x 0.30.
 
-Adding a project needs no code: add the entry to `content/projects.json` with a free `object.slot` (`shelf-1` to `shelf-6`) and a shape from the kit. Colour alternates by slot number: odd slots orange, even slots blue.
+Adding a project needs no code: add the entry to `content/projects.json` with a free `object.slot` (`shelf-1` to `shelf-6`) and a shape from the kit. Colour alternates by slot number: odd slots orange, even slots blue. Only entries with an `object` stand on the shelf; videos, memos and library items usually have none (`content/README.md`).
+
+## A shared link: `?open=<id>`
+
+Every built page (`/work/<id>/`) has "Open in the studio", which links to `/?open=<id>`. The room starts the site on the monitor at that piece (its address from `siteAddress` in `os/lib/pieces.js`), shows the room for 1.4 seconds, goes to the desk and flies into the screen. The "Open case" link on a shelf card uses the same address. An id that names nothing is ignored: the room opens as usual.
+
+## For a later run (Fable): the bookshelf
+
+The library (`os/apps/library/`, items of kind `library` in `content/projects.json`) has no object in the room yet. A bookshelf or a row of binders, one spine per item, would make it visible from the wide shot. It touches the geometry, so it needs a re-bake of every light state: work for Fable, in its own run. Keep it data-driven like the shelf: spines from the entries, never from code, and a card or tag that opens `#library/<id>` on the screen.
 
 ### Name tags (`labels.js`)
 

@@ -55,6 +55,28 @@ Severity is judged against the launch: **high** means a visitor can hit it and i
 | L10 | `os/lib/markdown.js` | Known limits of the reader: a link address that contains `)` is cut at the first one, emphasis inside emphasis can mis-nest, no tables. | Add tables only when a case study needs one. |
 | L11 | `CLAUDE.md` Layout | The layout list did not name `content/colophon.md`, `os/lib/` or `tools/visit.mjs`. | Done in the hand-over commit. |
 
+## Update after run 8 (11 December 2026)
+
+Closed or eased by run 8 (`prompts/08-site-base.md`):
+
+- **H2** eased: online, `/plain/` redirects to `/work/`, the list of all work, until run 4. Locally `plain/` is still missing.
+- **M1** done for the built site: every page, the room and the site in the monitor carry a description, Open Graph and Twitter tags and a 1200 x 630 preview image. The favicon is still empty.
+- **M5** done online: a strict Content-Security-Policy in `dist/_headers`, with a hash for the import map. `npm run smoke` checks the room, the site and every page under it.
+- **M6** done: `tools/build.mjs` publishes from an allow-list.
+- **M7** done: `npm run validate` fails on `placeholder: true`.
+- **L3** done: a malformed address is ignored. **L4** done: `tools/serve.mjs` checks the folder with a separator and refuses dot files.
+
+New, from the review of runs 7 and the site redesign (not fixed):
+
+| Id | Severity | Where | What | Fix |
+| --- | --- | --- | --- | --- |
+| N1 | medium | `room/labels.js`, `room/main.js` | In the wide shot Tab reaches only "View as page": the name tags are hidden there. Enter on a tag opens the card but leaves the focus on `body`; after Escape it is lost. Part of H3. | Make the tags (or the count tag) focusable in the wide shot, move the focus into the card and back to its tag. |
+| N2 | medium | site on arrival (`os/index.html`) | On arrival the screen shows the name and focus lines only; nothing says the work list is below. | Make the sub line a link to `#work`, or let the first row show above the fold. Inside the settled look. |
+| N3 | low | `os/shell.js`, `os/apps/cases/app.js` | The count is written three ways ("06 projects", "6 projects", "Six projects"); codes alternate orange and blue on the index but are all orange in the case list. | One form, slot colours in the case list too. |
+| N4 | low | `room/main.js` hint | On phones the hint names the shelf, which the narrow shot does not show. | Other words when the window is narrow. |
+| N5 | low | `CLAUDE.md` | Contract 6 does not list `?open=<id>` yet, and the layout list does not name `dist/`, `README.md`, `content/README.md` or `.github/`. Left for the owner: run 8 did not edit `CLAUDE.md`. | Add one line to contract 6 and to the layout. |
+| N6 | low | GitHub Actions | The workflow has not run on GitHub yet: `npm run smoke -- --chromium` passes locally on SwiftShader, but the Linux runner is untested until the first push. | Watch the first run. |
+
 ## Not checked
 
 - Safari and Firefox. Everything was run in Chrome. The desktop uses container queries and named capture groups, which need Safari 16.4 or later.

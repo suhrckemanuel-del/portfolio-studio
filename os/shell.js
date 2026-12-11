@@ -1,6 +1,7 @@
 // The site shell: loads the content and the programs, draws the index (statement and work list),
 // opens one page at a time over it, and talks to the room. Programs live in os/apps/<id>/ and are
 // listed in os/apps/apps.json; each one is a page of the site. Read os/README.md first.
+import { siteAddress, isWork, textOf } from './lib/pieces.js';
 const ROOT = new URL('../', import.meta.url);            // the site root, one level above os/
 const embedded = window.parent !== window;               // true when shown on the monitor in the room
 const html = document.documentElement;
@@ -103,7 +104,8 @@ addEventListener('keydown', e => {
 
 // ------------------------------------------------------------------ the address: #<program>/<argument>
 function route() {
-  const h = decodeURIComponent(location.hash.slice(1));
+  let h = '';
+  try { h = decodeURIComponent(location.hash.slice(1)); } catch { /* a malformed address names nothing */ }
   if (!h) { closePage(); return; }
   const cut = h.indexOf('/'), id = cut < 0 ? h : h.slice(0, cut), arg = cut < 0 ? '' : h.slice(cut + 1);
   if (shown && shown.app.id === id && shown.arg === arg) return;
@@ -143,7 +145,8 @@ const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 
 // The index: the statement and the list of work, all from content/.
 function index() {
-  const { profile, projects } = content;
+  const { profile } = content;
+  const projects = content.projects.filter(isWork);      // library items stand in the library, not here
   const name = profile.name || '';
   $('bar-name').textContent = name;
   $('foot-name').textContent = name;
@@ -155,7 +158,7 @@ function index() {
     ln.append(t);
     return ln;
   }));
-  const withCase = projects.filter(p => p.caseStudy).length;
+  const withCase = projects.filter(p => textOf(p)).length;
   $('sub').textContent = projects.length
     ? `${cap(count(projects.length))} projects` + (withCase ? (withCase === projects.length ? ', each with a case study you can read.' : `, ${count(withCase)} with a case study you can read.`) : '.')
     : '';
@@ -163,8 +166,9 @@ function index() {
   $('rows').replaceChildren(...projects.map((p, i) => {
     const li = el('li');
     const slot = Number(String(p.object?.slot || '').split('-')[1]) || i + 1;
-    const row = el(p.caseStudy ? 'a' : 'div', 'row ' + (slot % 2 ? 'warm' : 'cool'));
-    if (p.caseStudy) row.href = '#cases/' + encodeURIComponent(p.id);
+    const addr = siteAddress(p);
+    const row = el(addr ? 'a' : 'div', 'row ' + (slot % 2 ? 'warm' : 'cool'));
+    if (addr) row.href = '#' + addr;
     row.append(el('span', 'code', p.code || ''), el('span', 'title', p.title || p.id), el('span', 'type', p.type || ''), el('span', 'year', p.year || ''));
     const more = el('span', 'more'), inner = el('span', 'more-in');
     if (p.summary) inner.append(el('span', 'more-text', p.summary));

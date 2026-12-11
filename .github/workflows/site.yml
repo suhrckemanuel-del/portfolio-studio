@@ -1,0 +1,61 @@
+# Check, build and deploy the site. Runs on every push.
+#   1. npm run validate   content and the repository (no keys, nothing the rules forbid)
+#   2. npm run build      dist/: the site, a page per piece, preview images, headers
+#   3. npm run smoke      headless Chrome on dist/ under its own headers: no console errors, only allowed hosts
+#   4. deploy dist/ to Cloudflare Pages, only if 1 to 3 passed:
+#      main -> the live site, any other branch -> a preview address of its own.
+# The deploy needs two repository secrets, CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID
+# (README.md, "Going online"). Without them the checks still run and the deploy is skipped.
+name: site
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  deployments: write
+
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check-build-deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      HAS_CLOUDFLARE: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Install the browser for the preview images and the check
+        run: npx playwright install --with-deps chromium
+
+      - name: Validate the content and scan for keys
+        run: npm run validate
+
+      - name: Build dist/
+        run: npm run build
+
+      - name: Check the built site in a browser
+        run: npm run smoke
+
+      - name: Deploy to Cloudflare Pages
+        if: env.HAS_CLOUDFLARE == 'true'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy dist --project-name=portfolio-studio --branch=${{ github.ref_name }} --commit-dirty=true
+
+      - name: Say why nothing was deployed
+        if: env.HAS_CLOUDFLARE != 'true'
+        run: echo "::notice::Checks passed. No deploy, because the secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are not set (README.md, Going online)."

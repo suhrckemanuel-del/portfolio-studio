@@ -11,14 +11,21 @@ Start a run in a fresh session with: "Read `prompts/<file>` and do exactly what 
 | `01-room.md` | The room, baked light, camera, flight into the screen | Done |
 | `02-desktop.md` | The desktop shell, three programs, the link to the room | Done |
 | `03-evidence-agent.md` | The demo program | Next |
-| `04-plain-page.md` | The fast page for phones and for readers that are models | Open |
+| `04-plain-page.md` | The fast page for phones and for readers that are models | Open. Run 8 built most of it: every piece has a page that reads without JavaScript (`/work/<id>/`, templates in `tools/lib/templates.mjs`, Markdown in `tools/lib/markdown-html.mjs`) and `/work/` lists them. Rewrite this prompt to build on that (print and dark styles, the profile, `/plain/`) instead of a second generator. |
 | `05-light-states.md` | Night and dawn | Open |
 | `06-hardening.md` | Fixes from `AUDIT.md` and the pass or fail gate | Open. Can run at any time, and the earlier the better: every later run profits from the gate. |
-| `07-shelf-objects.md` | Recognisable shelf objects with names, for Fable | Done 10 Dec 2026 (run on Opus), not committed yet |
-| `08-site-base.md` | The base: online, secure, a shareable page per piece, one content model for case studies, demos, videos, memos and a library | Next. Starts by reviewing and committing the open work. |
+| `07-shelf-objects.md` | Recognisable shelf objects with names, for Fable | Done 10 Dec 2026 (run on Opus), committed 11 Dec 2026 |
+| `08-site-base.md` | The base: online, secure, a shareable page per piece, one content model for case studies, demos, videos, memos and a library | Done 11 Dec 2026. Online once the owner has done the steps in the root `README.md`, "Going online". |
 | `review.md` | Review of a finished run, in a fresh session | After every run |
 
 Real case studies are in (8 December 2026): five projects, facts taken only from `career/evidence-ledger.yaml` in the second-brain vault, with its "do not claim" notes kept. The profile text and a final art pass are not written as prompts yet.
+
+## Adding a piece, and putting it online (since run 8)
+
+- A case study, demo, video, memo or library item is one entry in `content/projects.json` and its files. `content/README.md` lists the fields of each kind, with a worked example. A demo is first a program: `os/README.md`, "Add a program" and "The rule for demos".
+- `npm run validate`, then `npm run build`, then `npm run smoke`. All three must pass: they are the same gate GitHub Actions runs before every deploy. `npm run preview` shows `dist/` as the host serves it, CSP included.
+- Push to a branch: the workflow deploys a preview address of its own. Merge to `main`: it goes live. The owner's one-time steps are in the root `README.md`, "Going online".
+- A run that changes what goes online (a new kind of file, a new host the page talks to) changes `tools/build.mjs` (the allow-list, `_headers`) and `tools/smoke.mjs` with it.
 
 ## The loop
 

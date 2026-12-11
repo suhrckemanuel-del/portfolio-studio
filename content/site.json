@@ -1,0 +1,4 @@
+{
+  "_note": "Where the site is online. The build uses url for link previews, the sitemap and llms.txt. Change it when the address changes (a custom domain), then run npm run build.",
+  "url": "https://portfolio-studio.pages.dev"
+}

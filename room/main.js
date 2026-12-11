@@ -2,6 +2,7 @@
 // then runs the visit: drifting camera, shelf cards, and the flight into the monitor.
 //
 // URL controls:  ?t=<seconds> freezes time   ?view=wide|desk|shelf|screen   ?light=<state>
+//                ?open=<piece id> flies into the screen with that piece open (the built pages link here)
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { EXRLoader } from 'three/addons/loaders/EXRLoader.js';
@@ -13,11 +14,13 @@ import { SHOTS, objectShot, Director, ease } from './shots.js';
 import { Shelf } from './shelf.js';
 import { Labels, countWord } from './labels.js';
 import { Monitor, T_ON } from './screen.js';
+import { siteAddress } from '../os/lib/pieces.js';
 
 const q = new URLSearchParams(location.search);
 const FROZEN = q.has('t') ? Number(q.get('t')) : null;
 const LIGHT = (q.get('light') || 'dusk').replace(/[^a-z0-9-]/gi, '');
 const VIEW = q.get('view');
+const OPEN = q.get('open');
 const LAYERS = ['sky', 'sun', 'lamp', 'screen'];
 const FOV_SCREEN = 34;
 const $ = id => document.getElementById(id);
@@ -77,7 +80,9 @@ scene.add(room);
 room.updateMatrixWorld(true);
 const slots = {}, named = {};
 room.traverse(o => { named[o.name] = o; });
-const monitor = new Monitor({ head: named['monitor-head'], screen: named['monitor-screen'], layer: $('os-layer'), src: 'os/index.html' });
+// ?open=<id>: the site on the monitor starts at that piece, and the camera flies in once the room is up
+const openAt = OPEN ? siteAddress((content.projects || []).find(p => p.id === OPEN)) : '';
+const monitor = new Monitor({ head: named['monitor-head'], screen: named['monitor-screen'], layer: $('os-layer'), src: 'os/index.html' + (openAt ? '#' + openAt : '') });
 room.traverse(o => {
   if (/^shelf-\d+$/.test(o.name)) slots[o.name] = o;
   if (!o.isMesh) return;
@@ -183,7 +188,8 @@ function openCard(item) {
   }));
   $('card-summary').textContent = p.summary || '';
   const link = $('card-link');
-  link.hidden = !p.caseStudy; if (p.caseStudy) link.href = 'os/index.html#cases/' + encodeURIComponent(p.id);
+  const addr = siteAddress(p);
+  link.hidden = !addr; if (addr) link.href = 'os/index.html#' + addr;
   card.hidden = false;
   requestAnimationFrame(() => card.classList.add('open'));
   setMode('card');
@@ -202,7 +208,8 @@ function closeCard(stay) {
 async function openCase(e) {
   if (mode !== 'card' || !current || e.button || e.metaKey || e.ctrlKey || e.shiftKey) return;
   e.preventDefault();
-  tell({ type: 'studio:open', app: 'cases', arg: current.project.id });
+  const [app, ...arg] = siteAddress(current.project).split('/');
+  tell({ type: 'studio:open', app, arg: arg.join('/') });
   closeCard(true);
   await director.go(narrow() ? SHOTS.narrow : SHOTS.desk, 1.5, ease.inOut);
   flyIn();      // does nothing if the visitor has started something else in the meantime
@@ -302,6 +309,12 @@ director.update(0, FROZEN ?? 0);
 frame();
 document.body.classList.add('ready');
 if (VIEW === 'screen') { time = FROZEN ?? 10; monitor.power(time); arrive(); }
+// a shared link to one piece: show the room for a moment, then go to the desk and into the screen
+else if (openAt) setTimeout(async () => {
+  if (mode !== 'room') return;
+  await director.go(narrow() ? SHOTS.narrow : SHOTS.desk, 1.6, ease.inOut);
+  flyIn();
+}, FROZEN === null ? 1400 : 300);
 renderer.setAnimationLoop(frame);
 if (FROZEN === null) {
   loadLayer('lamp').then(() => { lampAt = time + 0.15; return loadLayer('screen'); })

@@ -15,7 +15,9 @@ Read `CLAUDE.md` in the project root first. Contracts 1, 4 and 5 hold here.
 | `shell.js` | Loads `content/` once, draws the index, loads the programs, opens one page at a time, and handles the glow, the keyboard, the address and the link to the room. |
 | `apps/apps.json` | The list of programs, in the order they are shown. |
 | `apps/<id>/app.js` | One program. |
-| `lib/markdown.js` | The Markdown reader: `markdown(text, base)` returns DOM nodes. The header of the file lists what it understands. |
+| `lib/markdown.js` | The Markdown reader: `markdown(text, base)` returns DOM nodes. The header of the file lists what it understands. `tools/lib/markdown-html.mjs` is its twin for the build (Node, HTML strings): change one, change the other. |
+| `lib/pieces.js` | The model of the content: the kinds of piece (case, demo, video, memo, library), the fields each needs, and where each opens (`siteAddress`, `pagePath`). Read by the shell, the room and the tools. `content/README.md` explains it. |
+| `apps/library/` | The library: items of kind `library` grouped by topic, and a reader for one. With none it shows its columns and says so. |
 
 All words shown come from `content/`: `projects.json`, `profile.json`, `cases/<id>.md` and `colophon.md`. Do not write project text into a program.
 
@@ -54,9 +56,20 @@ Rules for a program:
   - `os.onClose(fn)`: called when the page closes (another page opens, Escape, or the menu). Stop timers here.
 - Use the shared classes in `os.css` (`.sheet`, `.label`, `.lead`, `.facts`, `.rows`, `.actions`, `.btn`, `.prose`) before writing new styles. If a program needs its own style sheet, add it from `app.js` as `apps/cases/app.js` does.
 - Never set `innerHTML` from content. Use `textContent`, or `markdown()` for Markdown.
-- A project's `demo` in `projects.json` ends in a program id (`os/apps/evidence-agent`). When a program with that id is registered, the case study shows "Open demo" and calls its `open` with the project id as `os.arg`. Nothing else is needed.
+- A project's `demo` in `projects.json` ends in a program id (`os/apps/evidence-agent`). When a program with that id is registered, the case study shows "Open demo" and calls its `open` with the project id as `os.arg`. Nothing else is needed. An entry of kind `demo` opens its program directly: its address in the site is `#<program>/<id>`, and its own page and a shared link (`/?open=<id>`) lead there.
 
-## Add a case study
+## The rule for demos
+
+A demo runs in the browser on recorded or synthetic data: a JSON file of recorded answers next to the program, or data the program makes itself. It never calls a model, an API or any host but this site, and the Content-Security-Policy (`connect-src 'self'`) blocks it if it tries. No key ever goes into this repository or the browser: `npm run validate` scans for key-shaped strings and fails.
+
+If a demo one day needs a live model call, it goes through a small server function (for example a Cloudflare Pages Function under `functions/`) that holds the key as a secret of the host, limits the rate per visitor, and has a spending cap with the model provider. The page calls only that function, on this site's own address. That function is not built; building it is a run of its own, with the owner's yes.
+
+Client and employer work stays anonymized and synthetic in demos too.
+
+## Add a case study, memo, video or library item
+
+See `content/README.md`: every kind is one entry in `projects.json` and its files. A memo or a video transcript opens in the same reader as a case study (`#cases/<id>`); a library item in the library (`#library/<id>`). The steps below are for a case study.
+
 
 1. Add the project to `content/projects.json` (see the note at the top of that file).
 2. Write `content/cases/<id>.md` and set the project's `caseStudy` to that path.
