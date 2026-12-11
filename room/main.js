@@ -11,6 +11,7 @@ import { buildSkyline } from './skyline.js';
 import { buildGlass, buildDust, buildHalo } from './fx.js';
 import { SHOTS, objectShot, Director, ease } from './shots.js';
 import { Shelf } from './shelf.js';
+import { Labels, countWord } from './labels.js';
 import { Monitor, T_ON } from './screen.js';
 
 const q = new URLSearchParams(location.search);
@@ -100,6 +101,9 @@ const shelf = new Shelf(scene, slots, probes, projects);
 $('name').textContent = profile.name || '';
 $('focus').textContent = (profile.focus || []).join(' · ');
 if (profile.name) document.title = profile.name + ' · Studio';
+const onShelf = shelf.items.length;
+$('hint').textContent = onShelf > 1 ? `Select the screen or one of the ${countWord(onShelf)} projects on the shelf.`
+  : onShelf === 1 ? 'Select the screen or the project on the shelf.' : 'Select the screen.';
 
 // ------------------------------------------------------------------ size
 const narrow = () => innerWidth < 700;
@@ -120,6 +124,11 @@ let mode = 'room';              // room | card | flying | screen
 let current = null;             // shelf item whose card is open
 let lastShot = home();
 const card = $('card'), leaveBtn = $('leave'), ui = $('ui');
+// name tags under the shelf (room/labels.js); a tag opens the same card as the object
+const tagLayer = document.createElement('div');
+tagLayer.id = 'tags';
+ui.append(tagLayer);
+const labels = new Labels(tagLayer, shelf, item => { if (mode === 'room') openCard(item); });
 
 function setMode(m) { mode = m; document.body.dataset.mode = m; }
 
@@ -155,8 +164,10 @@ async function flyOut() {
   canvas.style.visibility = '';
   setMode('flying');
   tellInside();
-  await director.go(narrow() ? SHOTS.narrow : SHOTS.desk, 2.3, ease.inOut);
-  lastShot = narrow() ? SHOTS.narrow : SHOTS.desk;
+  // back out past the desk, then on to the whole room, so the shelf is in view and in reach again
+  if (narrow()) await director.go(SHOTS.narrow, 2.3, ease.inOut);
+  else { await director.go(SHOTS.desk, 1.5, ease.inOut); await director.go(home(), 1.8, ease.inOut); }
+  lastShot = home();
   setMode('room');
 }
 
@@ -209,7 +220,7 @@ function pick(e) {
 addEventListener('pointermove', e => {
   director.mouse.set(e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1);
   if (mode !== 'room' && mode !== 'card') return;
-  const h = e.target === canvas ? pick(e) : null;
+  const h = e.target === canvas ? pick(e) : labels.itemOf(e.target);
   shelf.hover(h && h !== 'screen' ? h : null);
   canvas.style.cursor = h ? 'pointer' : '';
 });
@@ -268,6 +279,7 @@ function frame() {
   U.uFly.value = mode === 'flying' && director.to?.free === 0 ? director.progress : (mode === 'flying' ? 1 - director.progress : 0);
   if (mode === 'flying' && !monitor.exact && director.to?.free === 0) canvas.style.opacity = String(1 - Math.max(0, (director.progress - 0.8) / 0.2));
   shelf.update(dt);
+  labels.update(camera, mode);
   draw();
   // lower the internal resolution when frames run long, raise it again when there is room
   if (dt > 0.0195) slow++; else slow = Math.max(0, slow - 1);
