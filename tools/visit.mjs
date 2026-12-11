@@ -1,7 +1,7 @@
 // Scripted visit for art review: takes the standard set of screenshots in one run.
 //   node tools/visit.mjs [--tag r3] [--width 1920 --height 1080] [--slot 2] [--uncapped]
-// Saves shots/<tag>-wide, -desk, -shelf, -card, -fly-mid, -fly-late, -fly-end (the idle desktop), -back,
-// then the inside of the desktop: -os-cases (the list), -os-case (one case), -os-about, -os-colophon,
+// Saves shots/<tag>-wide, -desk, -shelf, -card, -fly-mid, -fly-late, -fly-end (the site on arrival), -back,
+// then the inside of the site: -os-index (scrolled to the work list), -os-cases (the list), -os-case (one case), -os-about, -os-colophon,
 // and -os-from-card (a case opened with "Open case" on the shelf card).
 // Prints frame rate, console errors, external hosts and how exactly the page met the
 // window at the end of the flight into the screen.
@@ -72,29 +72,32 @@ const fpsInside = await fps();
 
 // inside the desktop: the programs
 const os = page.frameLocator('#os-layer iframe');
-const windows = () => os.locator('.win').count();
-await os.locator('#icons [data-app="cases"]').click();
+const windows = () => os.locator('#page:not([hidden])').count();   // 1 while a page is open over the index
+await os.locator('#work').scrollIntoViewIfNeeded();
+await os.locator('#rows .row').nth(1).hover();
+await wait(900);
+await shot('os-index');
+await os.locator('#bar-apps [data-app="cases"]').click();
 await wait(500);
 await shot('os-cases');
 await os.locator('.case-row').first().click();
 await wait(600);
 await shot('os-case');
-await page.keyboard.press('Escape');               // closes the window, stays inside
+await page.keyboard.press('Escape');               // closes the page, stays inside
 await wait(200);
 const afterFirstEscape = { mode: await mode(), windows: await windows() };
-await os.locator('#icons [data-app="about"]').click();
+await os.locator('#bar-apps [data-app="about"]').click();
 await wait(500);
 await shot('os-about');
 await os.locator('#bar-apps [data-app="colophon"]').click();
 await wait(500);
 await shot('os-colophon');
-await page.keyboard.press('Escape');
-await page.keyboard.press('Escape');
+await page.keyboard.press('Escape');               // one page at a time: one Escape back to the index
 await wait(200);
 const insideIdle = { mode: await mode(), windows: await windows() };
 
-await page.keyboard.press('Escape');               // no window open: leaves to the room
-await wait(2800);
+await page.keyboard.press('Escape');               // on the index: leaves to the room
+await wait(3800);
 await shot('back');
 const back = await mode();
 
@@ -116,7 +119,7 @@ if (await mode() === 'card') {
     address: await page.evaluate(() => document.querySelector('#os-layer iframe').contentWindow.location.hash) };
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
-  await wait(2800);
+  await wait(3800);
   fromCard.modeAfterTwoEscapes = await mode();
 }
 

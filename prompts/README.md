@@ -14,9 +14,11 @@ Start a run in a fresh session with: "Read `prompts/<file>` and do exactly what 
 | `04-plain-page.md` | The fast page for phones and for readers that are models | Open |
 | `05-light-states.md` | Night and dawn | Open |
 | `06-hardening.md` | Fixes from `AUDIT.md` and the pass or fail gate | Open. Can run at any time, and the earlier the better: every later run profits from the gate. |
+| `07-shelf-objects.md` | Recognisable shelf objects with names, for Fable | Done 10 Dec 2026 (run on Opus), not committed yet |
+| `08-site-base.md` | The base: online, secure, a shareable page per piece, one content model for case studies, demos, videos, memos and a library | Next. Starts by reviewing and committing the open work. |
 | `review.md` | Review of a finished run, in a fresh session | After every run |
 
-Real content (case studies, profile) and a final art pass are not written as prompts yet.
+Real case studies are in (8 December 2026): five projects, facts taken only from `career/evidence-ledger.yaml` in the second-brain vault, with its "do not claim" notes kept. The profile text and a final art pass are not written as prompts yet.
 
 ## The loop
 

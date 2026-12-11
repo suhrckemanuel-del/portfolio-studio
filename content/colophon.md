@@ -9,11 +9,11 @@ This site was built with an AI agent, Claude by Anthropic. It worked from writte
 - The light is baked with Cycles on the graphics card and stored as light maps, one set per light state.
 - The sky and the city outside the glass are drawn live.
 
-## The desktop
+## The site on the screen
 
 - Plain HTML, CSS and JavaScript modules. No framework and no build step.
-- The monitor shows this desktop as a real web page, not as a picture of one.
-- Each program is one folder that registers itself with the shell.
+- The monitor shows this site as a real web page, not as a picture of one.
+- Each page of the site is one folder that registers itself.
 - Case studies are Markdown files, shown by a small reader written for this site.
 
 ## Type

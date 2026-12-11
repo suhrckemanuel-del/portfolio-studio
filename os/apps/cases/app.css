@@ -6,7 +6,7 @@
 .case-code { font: 500 12px/1 var(--mono); letter-spacing: 0.14em; color: var(--warm); }
 
 /* ---- the list */
-.cases-index { display: flex; flex-direction: column; height: 100%; overflow: auto; padding: clamp(24px, 4.6cqw, 60px) clamp(20px, 5cqw, 68px) 56px; scrollbar-width: thin; scrollbar-color: rgba(243, 236, 228, 0.22) transparent; }
+.cases-index { display: flex; flex-direction: column; height: 100%; overflow: auto; padding: clamp(24px, 4.6cqw, 60px) clamp(20px, 5cqw, 68px) 56px; scrollbar-width: thin; scrollbar-color: rgba(23, 20, 15, 0.22) transparent; }
 .cases-head { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; max-width: 1180px; margin: 0 auto; }
 .cases-head h1 { margin: 0; font-size: clamp(28px, 4.4cqw, 50px); line-height: 1.06; font-weight: 500; letter-spacing: -0.018em; outline: none; }
 .cases-head, .case-cols, .case-rows { flex: none; width: 100%; }
@@ -16,25 +16,25 @@
 .case-rows { flex: 1 1 auto; display: flex; flex-direction: column; list-style: none; max-width: 1180px; margin: 0 auto; padding: 0; }
 .case-rows li { flex: 1 1 0; display: flex; min-height: 72px; max-height: 150px; }
 .case-row { flex: 1; border-bottom: 1px solid var(--line); transition: background 0.15s; }
-.case-row:hover, .case-row:focus-visible { background: rgba(243, 236, 228, 0.045); }
+.case-row:hover, .case-row:focus-visible { background: rgba(23, 20, 15, 0.045); }
 .case-row:focus-visible { outline-offset: -2px; }
 .case-title { font-size: clamp(19px, 2.8cqw, 34px); line-height: 1.2; font-weight: 500; letter-spacing: -0.005em; }
-.case-type { font-size: 15px; color: rgba(243, 236, 228, 0.78); }
+.case-type { font-size: 15px; color: rgba(23, 20, 15, 0.78); }
 .case-year { font: 400 13px/1 var(--mono); color: var(--text-dim); font-variant-numeric: tabular-nums; }
 .case-go { align-self: center; width: 20px; height: 20px; color: var(--warm); opacity: 0; transform: translateX(-6px); transition: opacity 0.15s, transform 0.15s; }
 .case-row:hover .case-go, .case-row:focus-visible .case-go { opacity: 1; transform: none; }
 
 /* ---- one case: a column of all cases, and the reader */
 .cases-read { display: grid; grid-template-columns: minmax(0, 1fr); height: 100%; }
-.cases-side { display: none; overflow: auto; padding: 22px 14px; border-right: 1px solid var(--line); background: rgba(243, 236, 228, 0.018); }
+.cases-side { display: none; overflow: auto; padding: 22px 14px; border-right: 1px solid var(--line); background: rgba(23, 20, 15, 0.018); }
 .cases-side ol { list-style: none; margin: 18px 0 0; padding: 0; }
 .cases-all { display: inline-flex; align-items: center; gap: 10px; padding: 8px 10px; font: 400 12px/1 var(--mono); color: var(--text-dim); border-radius: 6px; }
 .cases-all svg { width: 14px; height: 14px; transform: scaleX(-1); }
-.cases-all:hover { color: var(--text); background: rgba(243, 236, 228, 0.06); }
-.side-row { position: relative; display: grid; gap: 7px; padding: 12px 10px 13px 14px; font-size: 15px; line-height: 1.25; color: rgba(243, 236, 228, 0.72); border-radius: 6px; }
+.cases-all:hover { color: var(--text); background: rgba(23, 20, 15, 0.06); }
+.side-row { position: relative; display: grid; gap: 7px; padding: 12px 10px 13px 14px; font-size: 15px; line-height: 1.25; color: rgba(23, 20, 15, 0.72); border-radius: 6px; }
 .side-row .case-code { font-size: 11px; color: var(--text-dim); }
-.side-row:hover { color: var(--text); background: rgba(243, 236, 228, 0.05); }
-.side-row[aria-current] { color: var(--text); background: rgba(243, 236, 228, 0.07); }
+.side-row:hover { color: var(--text); background: rgba(23, 20, 15, 0.05); }
+.side-row[aria-current] { color: var(--text); background: rgba(23, 20, 15, 0.07); }
 .side-row[aria-current] .case-code { color: var(--warm); }
 .side-row[aria-current]::before { content: ''; position: absolute; left: 0; top: 12px; bottom: 12px; width: 2px; background: var(--warm); }
 .case-back { margin: 0 0 22px -10px; }
@@ -43,7 +43,7 @@
 .turn { display: grid; gap: 8px; padding: 12px 14px 14px; border-radius: 8px; }
 .turn.next { text-align: right; }
 .turn-title { font-size: 17px; font-weight: 500; }
-.turn:hover { background: rgba(243, 236, 228, 0.05); }
+.turn:hover { background: rgba(23, 20, 15, 0.05); }
 
 @container cases (min-width: 900px) {
   .cases-read { grid-template-columns: clamp(220px, 23%, 290px) minmax(0, 1fr); }
