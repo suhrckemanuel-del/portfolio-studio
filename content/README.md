@@ -8,7 +8,7 @@ All words and facts on the site. The room, the desktop and the plain page read t
 - `colophon.md`: how the site was made. It must keep saying the site was built with an AI agent.
 - `cv/`: the CV PDF. It is git-ignored and not linked, because it carries an email address and phone number. Add a `cv` field to `profile.json` only once a web-safe CV (no email, no phone) exists.
 
-Facts come only from the owner's evidence ledger (`second-brain/career/evidence-ledger.yaml`, outside this repo, read-only) and the CV spec (`outreach-kit/drafts/role-apps/_founders-associate/resume-spec.yaml`). Where they disagree the ledger wins (example: the property-tech role is "project lead, Aug 2026" in the ledger, not the CV's later title and date). Funding radar has no ledger entry yet: it is checked against its own README and daily digests.
+Facts come only from the owner's evidence ledger (`second-brain/career/evidence-ledger.yaml`, outside this repo, read-only) and the CV spec (`outreach-kit/drafts/role-apps/_founders-associate/resume-spec.yaml`). Where they disagree the ledger wins, with one exception the owner confirmed on 15 Dec 2026: the property-tech role uses the CV title, "Founder's associate intern, Sep 2026". Funding radar has no ledger entry yet: it is checked against its own README and daily digests.
 
 Hard limits, from the ledger's notes:
 
