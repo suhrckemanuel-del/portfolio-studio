@@ -67,7 +67,7 @@ html[data-windows="0"] #bar-apps { visibility: hidden; }
 /* ---------------------------------------------------------------- idle desktop
    The clock is the element that reads at 220 px wide. */
 #desk { position: fixed; left: 0; right: 0; top: var(--bar); bottom: 0; display: grid; place-content: center; justify-items: center;
-  gap: clamp(26px, 6.4vh, 76px); padding-bottom: 3vh; text-align: center; }
+  gap: clamp(26px, 6.4vh, 76px); padding-bottom: 3vh; text-align: center; transition: scale 0.45s ease; }
 /* with a window open the desk is cleared, so nothing shows half covered behind it. The bar still starts every program. */
 html[data-windows]:not([data-windows="0"]) #desk { visibility: hidden; }
 #clock { font-size: min(22vh, 26vw); line-height: 0.9; font-weight: 400; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
@@ -84,6 +84,9 @@ html:not(.ready) #icons { visibility: hidden; }
 .icon:hover { background: rgba(255, 255, 255, 0.09); }
 .icon:focus-visible { outline-offset: -4px; border-radius: clamp(10px, 1.5vh, 16px); }
 .icon-tile { flex: none; width: clamp(20px, 3.1vh, 32px); height: clamp(20px, 3.1vh, 32px); }
+/* the next step under the program icons: links as plain .btn pills, filled from profile.json, hidden when empty */
+#next { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: calc(-1 * clamp(10px, 3vh, 40px)); }
+#next:empty { display: none; }
 .icon-title { min-width: 0; font-size: clamp(13px, 1.75vh, 18px); line-height: 1.2; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* ---------------------------------------------------------------- windows */
@@ -110,8 +113,9 @@ html:not(.ready) #icons { visibility: hidden; }
 .win-space { flex: 1; }
 .win-btn { flex: none; padding: 9px 10px; font: 400 12px/1 var(--mono); color: var(--text-dim); background: none; border: 0; border-radius: 6px; cursor: pointer; white-space: nowrap; }
 .win-btn:hover { color: var(--text); background: rgba(243, 236, 228, 0.08); }
-.win-btn kbd { display: none; margin-left: 6px; font: inherit; color: rgba(243, 236, 228, 0.38); }
+.win-btn kbd { display: none; margin-left: 6px; font: inherit; color: rgba(243, 236, 228, 0.6); }
 .win.top .win-btn kbd { display: inline; }
+@media (hover: none) { .win.top .win-btn kbd { display: none; } }   /* no Escape key on touch screens */
 .win:not(.top) .win-title, .win:not(.top) .win-glyph { color: var(--text-dim); }
 .win.moving { cursor: grabbing; }
 .win-body { flex: 1; min-height: 0; position: relative; }
@@ -123,12 +127,16 @@ html:not(.ready) #icons { visibility: hidden; }
   .win-btn[data-act="max"] { display: none; }
 }
 @media (max-width: 760px) {
+  /* the window runs to the bottom edge and its text scrolls under the room's "Back to the room" pill */
+  .win, .win[data-size], .win.max[data-size] { height: calc(100% - var(--bar)); }
+  /* html[data-inside] lifts these above the base .sheet-in rule further down, so the last lines scroll clear of the pill */
+  html[data-inside="true"] .sheet-in, html[data-inside="true"] .cases .cases-index { padding-bottom: calc(var(--base) + 16px); }
   .icon { flex-direction: column; gap: 6px; }
   #bar-date, .bar-app [data-title] { display: none; }
   .bar-app { padding: 0 8px; }
   .bar-app.open::after { left: 8px; right: 8px; }
 }
-@media (prefers-reduced-motion: reduce) { .win.arrive { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .win.arrive { animation: none; } #desk { transition: none; } }
 
 /* ---------------------------------------------------------------- shared classes for programs
    .sheet       a scrolling page inside a window (put .sheet-in inside it)
@@ -163,6 +171,18 @@ html:not(.ready) #icons { visibility: hidden; }
 .btn.main { border-color: rgba(255, 154, 77, 0.6); }
 .btn.main::after { content: ''; width: 16px; height: 1px; background: var(--warm); }
 .btn.main:hover { background: rgba(255, 154, 77, 0.14); border-color: var(--warm); }
+
+/* a row of the case index (os/apps/cases): the title, then the summary in the muted meta style (the role is in the case header) */
+.case-main { display: grid; gap: 6px; padding: 16px 0; min-width: 0; }
+.case-meta { max-width: 70ch; font-size: 15px; line-height: 1.4; color: var(--text-dim); overflow: hidden;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.cases .case-rows li { flex: 1 0 auto; max-height: 104px; }
+@container cases (max-width: 620px) {
+  .cases .case-rows li { max-height: none; }      /* narrow rows wrap to three or four lines: no cap */
+  .case-main { padding-bottom: 0; }
+  .case-meta { font-size: 14px; }
+  .cases .case-type { padding-bottom: 16px; }
+}
 
 .prose { margin: 40px 0 0; font-size: 16px; line-height: 1.65; color: rgba(243, 236, 228, 0.86); counter-reset: section; }
 .prose > * { margin: 0 0 1em; }
@@ -208,3 +228,6 @@ html:not(.ready) #icons { visibility: hidden; }
 
 .about-sec { margin: 44px 0 0; }
 .about-sec > h2 { font-weight: 400; }
+.about-focus { margin: 12px 0 0; font-size: 15px; line-height: 1.4; }
+/* experience and education: one row each, the dates as the label */
+.about-sec .facts { grid-template-columns: minmax(0, 1fr); margin-top: 14px; }

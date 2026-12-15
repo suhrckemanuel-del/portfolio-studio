@@ -23,8 +23,8 @@ body.ready #os-layer { visibility: visible; }
 #veil { position: fixed; inset: 0; z-index: 5; background: #07080d; pointer-events: none; transition: opacity 1.6s ease; }
 body.ready #veil { opacity: 0; }
 
-#ui { position: fixed; inset: 0; z-index: 2; pointer-events: none; transition: opacity 0.6s ease; opacity: 0; }
-body.ready #ui { opacity: 1; }
+/* above the veil: the name, the headline and the way to the plain page show at once while the 3D loads */
+#ui { position: fixed; inset: 0; z-index: 6; pointer-events: none; transition: opacity 0.6s ease; }
 body[data-mode="flying"] #ui, body[data-mode="screen"] #ui { opacity: 0; }
 #ui a { pointer-events: auto; }
 body[data-mode="flying"] #ui a, body[data-mode="screen"] #ui a { pointer-events: none; }
@@ -45,10 +45,11 @@ body[data-mode="card"] #hint { visibility: hidden; }
 #links a, #leave { font: 400 12px/1 var(--mono); color: var(--ink); text-decoration: none; padding: 9px 13px; border: 1px solid var(--line);
   border-radius: 999px; background: rgba(10, 12, 20, 0.42); backdrop-filter: blur(10px); transition: border-color 0.2s, background 0.2s; }
 #links a:hover, #leave:hover { border-color: rgba(243, 236, 228, 0.5); background: rgba(10, 12, 20, 0.7); }
-#credit { position: absolute; left: clamp(20px, 2.6vw, 44px); bottom: clamp(14px, 2vw, 30px); margin: 0; font: 400 11px/1 var(--mono); color: rgba(243, 236, 228, 0.42); }
+#credit { position: absolute; left: clamp(20px, 2.6vw, 44px); bottom: clamp(14px, 2vw, 30px); margin: 0; font: 400 12px/1 var(--mono); color: rgba(243, 236, 228, 0.92);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.55); }
 
 /* shelf card: a spec sheet */
-#card { position: fixed; z-index: 3; right: clamp(20px, 6vw, 110px); top: 50%; width: min(400px, calc(100vw - 40px));
+#card { position: fixed; z-index: 7; right: clamp(20px, 6vw, 110px); top: 50%; width: min(400px, calc(100vw - 40px));
   transform: translateY(-46%); opacity: 0; transition: opacity 0.45s ease 0.25s, transform 0.6s cubic-bezier(.2, .7, .2, 1) 0.25s;
   padding: 26px 28px 24px; background: rgba(9, 11, 18, 0.74); backdrop-filter: blur(22px) saturate(1.2);
   border: 1px solid var(--line); border-radius: 4px; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5); }
@@ -71,13 +72,44 @@ body[data-mode="card"] #hint { visibility: hidden; }
 #card-close { position: absolute; right: 18px; top: 20px; font: 400 11px/1 var(--mono); color: var(--dim); background: none; border: 0; cursor: pointer; padding: 6px; }
 #card-close:hover { color: var(--ink); }
 
-#leave { position: fixed; z-index: 4; right: 16px; bottom: 16px; cursor: pointer; opacity: 0.72; }
+#leave { position: fixed; z-index: 7; right: 16px; bottom: 16px; cursor: pointer; opacity: 0.9; }
 #leave:hover { opacity: 1; }
-#leave span { margin-left: 8px; color: var(--dim); }
+#leave span { margin-left: 8px; color: rgba(243, 236, 228, 0.62); }
 #leave[hidden] { display: none; }
 
 @media (max-width: 700px) {
   #focus { display: none; }
   #card { right: 20px; top: auto; bottom: 20px; transform: translateY(4%); }
   #card.open { transform: none; }
+}
+
+/* Keyboard way into the room (#keys): visually quiet, it shows when one of its buttons has the keyboard focus. */
+#keys { margin-top: 16px; display: flex; flex-direction: column;
+  align-items: flex-start; gap: 6px; }
+#keys button { pointer-events: auto; font: 400 12px/1 var(--mono); color: var(--ink); padding: 8px 12px; border: 1px solid var(--line);
+  border-radius: 999px; background: rgba(10, 12, 20, 0.62); cursor: pointer; }
+#keys button:focus-visible { outline: 2px solid var(--warm); outline-offset: 2px; }
+#keys:not(:has(:focus-visible)) { position: absolute; margin: 0; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+body[data-mode="flying"] #keys, body[data-mode="screen"] #keys { visibility: hidden; }
+#links a:focus-visible, #leave:focus-visible, #card-link:focus-visible, #card-close:focus-visible { outline: 2px solid var(--warm); outline-offset: 2px; }
+
+/* WebGL or a file of the room failed: one calm line and the way to the plain page */
+#fallback { position: fixed; inset: 0; z-index: 8; margin: 0; display: flex; align-items: center; justify-content: center; flex-wrap: wrap;
+  gap: 6px 14px; padding: 24px; text-align: center; background: #07080d; font: 400 15px/1.5 var(--sans); color: var(--dim); }
+#fallback a { color: var(--ink); font: 500 13px/1 var(--mono); text-decoration: none; padding: 10px 14px; border: 1px solid rgba(255, 154, 77, 0.55);
+  border-radius: 999px; }
+#fallback a:hover, #fallback a:focus-visible { background: rgba(255, 154, 77, 0.14); outline: none; }
+#fallback[hidden] { display: none; }
+
+/* Reduced motion: camera moves are cuts behind a short fade of the veil */
+body.calm #veil { transition-duration: 0.22s; }
+body.cut #veil { opacity: 1; }
+
+/* no Escape key on touch screens */
+@media (hover: none), (pointer: coarse) { #leave span { display: none; } }
+@media (prefers-reduced-motion: reduce) {
+  #card, #card.open { transition: opacity 0.2s ease; transform: translateY(-50%); }
+}
+@media (prefers-reduced-motion: reduce) and (max-width: 700px) {
+  #card, #card.open { transform: none; }
 }

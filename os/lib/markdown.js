@@ -12,12 +12,15 @@
 //          two spaces or a backslash at the end of a line break the line
 const el = (tag, text) => { const n = document.createElement(tag); if (text != null) n.textContent = text; return n; };
 
-// Addresses with a scheme are allowed only for the web and for mail.
-function address(raw, base) {
+// Addresses are resolved first and checked after, so the URL parser's clean-up cannot turn them into
+// something else. Links may go to the web and to mail, images only to the web.
+function address(raw, base, img) {
   const s = raw.trim();
-  if (/^[a-z][a-z0-9+.-]*:/i.test(s) && !/^(https?:|mailto:)/i.test(s)) return null;
-  if (s.startsWith('#')) return s;
-  try { return new URL(s, base || document.baseURI).href; } catch { return null; }
+  if (!img && s.startsWith('#')) return s;
+  let u;
+  try { u = new URL(s, base || document.baseURI); } catch { return null; }
+  const ok = u.protocol === 'http:' || u.protocol === 'https:' || (!img && u.protocol === 'mailto:');
+  return ok ? u.href : null;
 }
 const outside = href => { try { return new URL(href, document.baseURI).origin !== location.origin; } catch { return false; } };
 
@@ -33,7 +36,7 @@ const INLINE = new RegExp([
 ].join('|'), 'g');
 
 function image(g, base) {
-  const src = address(g.src, base);
+  const src = address(g.src, base, true);
   if (!src) return null;
   const img = el('img');
   img.src = src; img.alt = g.alt || ''; img.loading = 'lazy'; img.decoding = 'async';

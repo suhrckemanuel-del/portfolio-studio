@@ -18,7 +18,7 @@
 .case-row { flex: 1; border-bottom: 1px solid var(--line); transition: background 0.15s; }
 .case-row:hover, .case-row:focus-visible { background: rgba(243, 236, 228, 0.045); }
 .case-row:focus-visible { outline-offset: -2px; }
-.case-title { font-size: clamp(19px, 2.8cqw, 34px); line-height: 1.2; font-weight: 500; letter-spacing: -0.005em; }
+.case-title { font-size: clamp(17px, 2cqw, 24px); line-height: 1.2; font-weight: 500; letter-spacing: -0.005em; }
 .case-type { font-size: 15px; color: rgba(243, 236, 228, 0.78); }
 .case-year { font: 400 13px/1 var(--mono); color: var(--text-dim); font-variant-numeric: tabular-nums; }
 .case-go { align-self: center; width: 20px; height: 20px; color: var(--warm); opacity: 0; transform: translateX(-6px); transition: opacity 0.15s, transform 0.15s; }
@@ -46,6 +46,7 @@
 .turn:hover { background: rgba(243, 236, 228, 0.05); }
 
 @container cases (min-width: 900px) {
+  .cases .case-meta { -webkit-line-clamp: 1; }
   .cases-read { grid-template-columns: clamp(220px, 23%, 290px) minmax(0, 1fr); }
   .cases-side { display: block; }
   .case-back { display: none; }

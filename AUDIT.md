@@ -62,3 +62,22 @@ Severity is judged against the launch: **high** means a visitor can hit it and i
 - A screen reader.
 - Frame rate on a laptop without a dedicated graphics card.
 - Uncapped frame rate with a window open on the monitor (only the idle desktop was measured).
+
+## Closed in run 4 (15 December 2026, uncommitted until review)
+
+- **H1** `#fallback` in `index.html`: one line and a link to `plain/` when WebGL 2 or a room, light or content file fails. Try `/?light=nope`.
+- **H2** `plain/index.html` exists, built from `content/` by `npm run build:plain`.
+- **H3** `#keys`: real buttons for "Open the desktop" and each shelf object, visible on keyboard focus.
+- **M1** Meta description, Open Graph and Twitter tags, `room/og.png` (1200x630), `room/favicon.svg`. `og:image` is still relative: make it absolute once the host is known.
+- **M3** Reduced motion: no drift or parallax, camera moves are cuts behind a short fade.
+- **M7** Partly: no project has `placeholder: true` and the placeholder case files are gone. The gate in `npm run verify` is still not built.
+- **L1** The Markdown reader resolves with `new URL` first, then allows only `http:`, `https:` and (not for images) `mailto:`.
+- **L2** `os.url()` returns `null` for anything off the site's own origin.
+- **L3** A malformed address hash is ignored.
+- **L5** Escape in the room page while inside the screen gives the focus back to the desktop when a window is open.
+- **L6** `index.html` and `os/index.html` ask Google Fonts for the same address.
+- **L8** "Esc" is hidden beside "Close" on touch screens.
+
+Still open: M2 (download size), M4 (verify gate), M5 (CSP), M6 (publish allow-list; note `content/cv/` holds a CV with email and phone and must never be published), L4, L7, L9, L10.
+
+Content check in run 4: every claim in `content/` and `plain/index.html` was checked against the evidence ledger and the CV spec. Two lines were changed: the outreach case no longer says the client search was manual (not in the ledger), and the contractor case says the tool contacts no one instead of "sends the requests". All links resolve (three public GitHub repos, the GitHub Pages demo, the GitHub profile; LinkedIn answers bots with 999, as it always does).

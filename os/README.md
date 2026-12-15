@@ -48,7 +48,7 @@ Rules for a program:
   - `os.setArg(arg)`: tell the shell what is shown now. The address becomes `#<id>/<arg>`.
   - `os.setTitle(text)`: second part of the window title.
   - `os.open(id, arg)`, `os.has(id)`: open another program, or ask if it is registered.
-  - `os.url(path)`: the address of a file given relative to the site root, for example `os.url('content/colophon.md')`.
+  - `os.url(path)`: the address of a file given relative to the site root, for example `os.url('content/colophon.md')`. It returns `null` for anything that would leave the site (another host, `javascript:`, `data:`): links to other sites are written as they are, not passed through `os.url`.
   - `os.onClose(fn)`: called when the window closes. Stop timers here.
 - Use the shared classes in `os.css` (`.sheet`, `.label`, `.lead`, `.facts`, `.rows`, `.actions`, `.btn`, `.prose`) before writing new styles. If a program needs its own style sheet, add it from `app.js` as `apps/cases/app.js` does.
 - Never set `innerHTML` from content. Use `textContent`, or `markdown()` for Markdown.
@@ -71,6 +71,8 @@ Three `postMessage` messages, and no others. The shell only accepts messages fro
 | Room to desktop | `{ type: 'studio:open', app: 'cases', arg: '<project id>' }` | Open a program, as the address would. |
 
 Opened alone in a tab, the desktop counts as inside from the start.
+
+On a tall, narrow window (a phone) the monitor keeps a landscape screen (`MIN_ASPECT` 1.3 in `room/screen.js`), so seen from the room only a band of the page shows. `fitDesk()` in `shell.js` scales the idle desk down to fit that band while `data-inside` is `false`, and back to full size on arrival. Keep its `MIN_ASPECT` equal to the room's.
 
 ## What must stay cheap
 

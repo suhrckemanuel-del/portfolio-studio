@@ -1,6 +1,6 @@
 // Scripted visit for art review: takes the standard set of screenshots in one run.
 //   node tools/visit.mjs [--tag r3] [--width 1920 --height 1080] [--slot 2] [--uncapped]
-// Saves shots/<tag>-wide, -desk, -shelf, -card, -fly-mid, -fly-late, -fly-end (the idle desktop), -back,
+// Saves shots/<tag>-wide, -desk, -shelf, -card, -fly-mid, -fly-late, -fly-end (the case studies, opened on first arrival), -back,
 // then the inside of the desktop: -os-cases (the list), -os-case (one case), -os-about, -os-colophon,
 // and -os-from-card (a case opened with "Open case" on the shelf card).
 // Prints frame rate, console errors, external hosts and how exactly the page met the
@@ -73,7 +73,8 @@ const fpsInside = await fps();
 // inside the desktop: the programs
 const os = page.frameLocator('#os-layer iframe');
 const windows = () => os.locator('.win').count();
-await os.locator('#icons [data-app="cases"]').click();
+// the first arrival opens the case studies by itself (os/shell.js); only start it when it is not open yet
+if (!(await os.locator('.win').count())) await os.locator('#icons [data-app="cases"]').click();
 await wait(500);
 await shot('os-cases');
 await os.locator('.case-row').first().click();

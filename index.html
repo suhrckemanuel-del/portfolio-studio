@@ -3,11 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Studio</title>
-<link rel="icon" href="data:,">
+<!-- Phones go to the plain page. ?room (or any of ?view, ?t, ?light) keeps the 3D studio. -->
+<script>(function () { var q = new URLSearchParams(location.search); if (matchMedia('(max-width: 699px) and (pointer: coarse)').matches && !['room', 'view', 't', 'light'].some(function (k) { return q.has(k); })) location.replace('plain/'); })();</script>
+<title>Manuel Suhrcke · Studio</title>
+<!-- Words in the meta tags are facts from content/profile.json (name; the description follows the headline): keep them in step with it. Link previews do not run scripts, so they are written here. -->
+<meta name="description" content="Manuel Suhrcke: Economics student at Erasmus University Rotterdam. Head of AI at 180 Degrees Consulting, a student consultancy, and project lead at a Hamburg property-tech startup. Case studies and demos, in a studio in 3D or as a plain page.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Manuel Suhrcke · Studio">
+<meta property="og:description" content="Economics student at Erasmus University Rotterdam. Head of AI at 180 Degrees Consulting, a student consultancy, and project lead at a Hamburg property-tech startup. Case studies and demos, in a studio in 3D or as a plain page.">
+<meta property="og:image" content="room/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A high-rise studio at dusk with a desk, a computer and a shelf of objects.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Manuel Suhrcke · Studio">
+<meta name="twitter:description" content="Economics student at Erasmus University Rotterdam. Head of AI at 180 Degrees Consulting, a student consultancy, and project lead at a Hamburg property-tech startup. Case studies and demos, in a studio in 3D or as a plain page.">
+<meta name="twitter:image" content="room/og.png">
+<link rel="icon" href="room/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="room/room.css">
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
 </head>
@@ -20,15 +35,17 @@
   <header id="title">
     <h1 id="name"></h1>
     <p id="focus"></p>
-    <p id="hint">Select the screen or an object on the shelf.</p>
+    <p id="hint" data-ready="Open the screen for the work, or pick a project from the shelf">Loading the studio</p>
+    <!-- Keyboard way into the room: quiet until one of them has the focus. Built from content/ by main.js. -->
+    <nav id="keys" aria-label="Studio"></nav>
   </header>
   <nav id="links">
-    <a href="plain/">View as page</a>
+    <a href="plain/">Read as a page</a>
   </nav>
   <p id="credit">Built with an AI agent.</p>
 </div>
 
-<aside id="card" hidden aria-live="polite">
+<aside id="card" hidden role="dialog" aria-labelledby="card-title">
   <button id="card-close" aria-label="Close">Close</button>
   <p id="card-code"></p>
   <h2 id="card-title"></h2>
@@ -38,6 +55,7 @@
 </aside>
 
 <div id="veil"></div>
+<p id="fallback" hidden>The 3D studio could not start in this browser. <a href="plain/">Read the page version</a></p>
 <button id="leave" hidden>Back to the room <span>Esc</span></button>
 
 <script type="module" src="room/main.js"></script>

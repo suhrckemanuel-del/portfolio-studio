@@ -20,10 +20,24 @@ const VIEW = q.get('view');
 const LAYERS = ['sky', 'sun', 'lamp', 'screen'];
 const FOV_SCREEN = 34;
 const $ = id => document.getElementById(id);
+// Reduced motion: no drift, no parallax, and every camera move is a cut behind a short fade.
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+
+// If the room cannot start (no WebGL 2, a file of the room fails to load), show one calm line and
+// the link to the plain page. The returned promise never settles, so the rest of this module stops there.
+function fallback(err) {
+  console.warn('The room could not start:', err);
+  $('fallback').hidden = false;
+  return new Promise(() => {});
+}
 
 // ------------------------------------------------------------------ renderer
 const canvas = $('room');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: 'high-performance' });
+let renderer;
+try {
+  if (!window.WebGL2RenderingContext) throw new Error('WebGL 2 is not available');
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: 'high-performance' });
+} catch (err) { await fallback(err); }
 renderer.setClearColor(0x000000, 0);
 renderer.autoClear = false;
 const MAX_RATIO = Math.min(window.devicePixelRatio || 1, 2);
@@ -51,12 +65,19 @@ blank.needsUpdate = true;
 const maps = { shell: {}, props: {} };
 for (const a in maps) for (const l of LAYERS) maps[a][l] = { value: blank };
 const loadLayer = l => Promise.all(Object.keys(maps).map(a => loadMap(`${lightDir}${a}-${l}.exr`).then(t => { maps[a][l].value = t; })));
-const [gltf, light, probes, content, profile] = await Promise.all([
+// The name and the headline go up as soon as profile.json is here, before the room has loaded (#ui sits above the veil).
+const profileReady = getJSON('content/profile.json');
+profileReady.then(p => {
+  $('name').textContent = p.name || '';
+  $('focus').textContent = p.headline || '';
+  if (p.name) document.title = p.name + ' · Studio';
+}).catch(() => { /* fallback() below shows the reason */ });
+const [gltf, light, probes, content] = await Promise.all([
   new GLTFLoader().loadAsync('room/room.glb'),
   getJSON(lightDir + 'light.json'), getJSON(lightDir + 'probes.json'),
-  getJSON('content/projects.json'), getJSON('content/profile.json'),
+  getJSON('content/projects.json'), profileReady,
   ...(FROZEN === null ? ['sky', 'sun'] : LAYERS).map(loadLayer),     // with ?t= everything loads first, so pictures repeat
-]);
+]).catch(fallback);
 
 // ------------------------------------------------------------------ light state
 for (const [k, name] of [['zenith', 'uZenith'], ['high', 'uHigh'], ['mid', 'uMid'], ['low', 'uLow'], ['horizon', 'uHorizon'], ['haze', 'uHaze']])
@@ -97,9 +118,7 @@ const projects = content.projects || [];
 const shelf = new Shelf(scene, slots, probes, projects);
 
 // ------------------------------------------------------------------ page text (all from content/)
-$('name').textContent = profile.name || '';
-$('focus').textContent = (profile.focus || []).join(' · ');
-if (profile.name) document.title = profile.name + ' · Studio';
+// name and headline are set above, as soon as profile.json arrives
 
 // ------------------------------------------------------------------ size
 const narrow = () => innerWidth < 700;
@@ -121,15 +140,30 @@ let current = null;             // shelf item whose card is open
 let lastShot = home();
 const card = $('card'), leaveBtn = $('leave'), ui = $('ui');
 
-function setMode(m) { mode = m; document.body.dataset.mode = m; }
+// While the camera flies or the desktop has the window, the room's own controls leave the tab order.
+function setMode(m) { mode = m; document.body.dataset.mode = m; ui.inert = (m === 'screen' || m === 'flying'); }
 
 // The link to the desktop inside the monitor (os/shell.js). Three messages, see room/README.md.
 const tell = msg => { try { monitor.frame.contentWindow?.postMessage(msg, location.origin); } catch { /* page not there yet */ } };
 const tellInside = () => tell({ type: 'studio:inside', inside: mode === 'screen' });
 
+// With reduced motion every camera move is a cut: the veil closes for a moment, the camera jumps, the veil opens.
+const pause = ms => new Promise(r => setTimeout(r, ms));
+async function cut(change) {
+  document.body.classList.add('calm', 'cut');
+  await pause(240);
+  change();
+  if (mode !== 'screen') { director.update(0, time); draw(); }
+  await new Promise(r => requestAnimationFrame(r));
+  document.body.classList.remove('cut');
+}
+const travel = (shot, seconds, fn) => (reduced.matches ? cut(() => director.jump(shot)) : director.go(shot, seconds, fn));
+const deskShot = () => (narrow() ? SHOTS.narrow : SHOTS.desk);
+
 async function flyIn() {
   if (mode !== 'room') return;
   setMode('flying');
+  if (reduced.matches) { await cut(arrive); return; }
   await director.go(monitor.pose(FOV_SCREEN), 2.7, ease.land);
   arrive();
 }
@@ -150,14 +184,18 @@ function arrive() {
 }
 async function flyOut() {
   if (mode !== 'screen') return;
+  const back = deskShot();
+  const leave = () => { monitor.leave(); canvas.style.visibility = ''; };
   leaveBtn.hidden = true;
-  monitor.leave();
-  canvas.style.visibility = '';
+  if (!reduced.matches) leave();
   setMode('flying');
   tellInside();
-  await director.go(narrow() ? SHOTS.narrow : SHOTS.desk, 2.3, ease.inOut);
-  lastShot = narrow() ? SHOTS.narrow : SHOTS.desk;
+  if (reduced.matches) await cut(() => { leave(); director.jump(back); });
+  else await director.go(back, 2.3, ease.inOut);
+  lastShot = back;
   setMode('room');
+  // a keyboard visitor lands on the way back in
+  if (document.activeElement === document.body || document.activeElement === monitor.frame) keyDesk.focus({ preventScroll: true });
 }
 
 function openCard(item) {
@@ -176,15 +214,22 @@ function openCard(item) {
   card.hidden = false;
   requestAnimationFrame(() => card.classList.add('open'));
   setMode('card');
-  director.go(objectShot(item.base), 1.7, ease.inOut);
+  travel(objectShot(item.base), 1.7, ease.inOut);
 }
 function closeCard(stay) {
   if (mode !== 'card') return;
+  const back = stay !== true && card.contains(document.activeElement) ? current.key : null;
   card.classList.remove('open');
   setTimeout(() => { if (mode !== 'card') card.hidden = true; }, 350);
   current = null; shelf.hold(null);
   setMode('room');
-  if (stay !== true) director.go(lastShot, 1.7, ease.inOut);
+  if (stay !== true) travel(lastShot, 1.7, ease.inOut);
+  back?.focus({ preventScroll: true });          // the keyboard goes back to the button that opened the card
+}
+// Open the card of a shelf object, from a click on the canvas or from its button.
+function choose(item) {
+  if (mode === 'card') { if (item === current) return; shelf.hold(null); current = null; mode = 'room'; }
+  if (mode === 'room') openCard(item);
 }
 // "Open case" on the shelf card: close the card, open the project on the desktop, fly into the screen.
 // The camera goes to the desk first: the straight line from the shelf to the monitor runs through the plant.
@@ -193,8 +238,29 @@ async function openCase(e) {
   e.preventDefault();
   tell({ type: 'studio:open', app: 'cases', arg: current.project.id });
   closeCard(true);
-  await director.go(narrow() ? SHOTS.narrow : SHOTS.desk, 1.5, ease.inOut);
+  if (!reduced.matches) await director.go(deskShot(), 1.5, ease.inOut);
   flyIn();      // does nothing if the visitor has started something else in the meantime
+}
+// "Open the desktop" from the keyboard. From a card it takes the same detour past the plant as "Open case".
+async function toDesktop() {
+  if (mode === 'card') { closeCard(true); if (!reduced.matches) await director.go(deskShot(), 1.5, ease.inOut); }
+  flyIn();
+}
+
+// ------------------------------------------------------------------ keyboard
+// Real buttons for what the canvas does on click: quiet until they have the focus (room.css, #keys).
+// The labels of the shelf buttons are the project titles from content/projects.json.
+const keys = $('keys');
+const keyButton = (text, fn) => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.textContent = text; b.addEventListener('click', fn); keys.append(b); return b;
+};
+const keyDesk = keyButton('Open the desktop', toDesktop);
+for (const item of shelf.items) {
+  item.key = keyButton(item.project.title || item.project.id, () => {
+    choose(item);
+    if (current === item) ($('card-link').hidden ? $('card-close') : $('card-link')).focus({ preventScroll: true });
+  });
 }
 
 // ------------------------------------------------------------------ input
@@ -216,7 +282,7 @@ addEventListener('pointermove', e => {
 canvas.addEventListener('click', e => {
   const h = pick(e);
   if (mode === 'card') {
-    if (h && h !== 'screen' && h !== current) { shelf.hold(null); current = null; mode = 'room'; openCard(h); }
+    if (h && h !== 'screen' && h !== current) choose(h);
     else closeCard();
     return;
   }
@@ -224,7 +290,14 @@ canvas.addEventListener('click', e => {
   if (h === 'screen') flyIn();
   else if (h) { openCard(h); }
 });
-const onKey = e => { if (e.key === 'Escape') { if (mode === 'card') closeCard(); else if (mode === 'screen') flyOut(); } };
+// Escape here means the focus is in the room page: on a card, or tabbed out of the desktop.
+// Inside the screen with a window open, the keyboard goes back to the desktop instead of leaving.
+const openWindows = () => { try { return Number(monitor.frame.contentDocument.documentElement.dataset.windows) || 0; } catch { return 0; } };
+const onKey = e => {
+  if (e.key !== 'Escape') return;
+  if (mode === 'card') closeCard();
+  else if (mode === 'screen') { if (openWindows()) monitor.frame.focus(); else flyOut(); }
+};
 addEventListener('keydown', onKey);
 // Inside the screen the desktop has the keyboard. It closes its own windows with Escape and asks to leave when none is open.
 addEventListener('message', e => {
@@ -233,6 +306,18 @@ addEventListener('message', e => {
 });
 monitor.frame.addEventListener('load', tellInside);
 leaveBtn.addEventListener('click', flyOut);
+// Inside the screen the tab loop is the desktop, then 'Back to the room', then the desktop again.
+leaveBtn.addEventListener('keydown', e => {
+  if (e.key === 'Tab' && !e.shiftKey && mode === 'screen') { e.preventDefault(); monitor.frame.focus(); }
+});
+// The shelf card is a small dialog: Tab stays between 'Open case' and 'Close' while it is open.
+card.addEventListener('keydown', e => {
+  if (e.key !== 'Tab' || mode !== 'card') return;
+  const stops = [$('card-close'), $('card-link')].filter(el => !el.hidden);
+  const i = stops.indexOf(document.activeElement);
+  e.preventDefault();
+  stops[(i + (e.shiftKey ? stops.length - 1 : 1)) % stops.length].focus({ preventScroll: true });
+});
 $('card-close').addEventListener('click', closeCard);
 $('card-link').addEventListener('click', openCase);
 addEventListener('resize', fit);
@@ -263,6 +348,7 @@ function frame() {
   U.uLampColor.value.copy(lampColor).multiplyScalar(lampOn);
   const power = monitor.power(time - Math.max(0, screenAt + 0.4 - T_ON));
   U.gScreen.value.copy(screenGain).multiplyScalar(power);
+  director.calm = reduced.matches;
   director.update(dt, time);
   // light on the screen surface and overlays fade as the camera closes in
   U.uFly.value = mode === 'flying' && director.to?.free === 0 ? director.progress : (mode === 'flying' ? 1 - director.progress : 0);
@@ -284,11 +370,13 @@ fit();
 const start = VIEW && SHOTS[VIEW] ? SHOTS[VIEW] : home();
 lastShot = start;
 director.jump(start);
+director.calm = reduced.matches;
 director.opening = start === SHOTS.wide;
 setMode('room');
 director.update(0, FROZEN ?? 0);
 frame();
 document.body.classList.add('ready');
+{ const hint = $('hint'); if (hint.dataset.ready) hint.textContent = hint.dataset.ready; }
 if (VIEW === 'screen') { time = FROZEN ?? 10; monitor.power(time); arrive(); }
 renderer.setAnimationLoop(frame);
 if (FROZEN === null) {

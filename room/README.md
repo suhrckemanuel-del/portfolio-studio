@@ -21,7 +21,9 @@ Read `CLAUDE.md` in the project root first. Its six contracts hold here.
 | `shelf.js` | The kit of shelf shapes and the shelf objects. |
 | `screen.js` | The monitor: page behind the canvas, tube switch-on, the exact fit on arrival. |
 | `fx.js` | Glass reflection, dust, lamp halo. |
-| `room.css` | Title, shelf card, buttons. |
+| `room.css` | Title, shelf card, buttons, keyboard buttons, the fallback line. |
+| `og.png` | The link preview (Open Graph and Twitter card), 1200x630, the wide shot. |
+| `favicon.svg` | The tab icon, used by `index.html` and `os/index.html`. |
 
 Check your work with `npm run visit -- --tag <name>` (add `--uncapped` to see the frame rate without the 60 fps limit: about 880 at 1920x1080 on the RTX 2060 Super). It saves the room shots to `shots/` (wide, shelf, card, desk, three of the flight, back), then the inside of the desktop (case list, one case, About, Colophon, a case opened from the shelf card), and prints frame rate, errors and outside hosts. `npm run check` takes one screenshot of any URL query. Read every screenshot.
 
@@ -90,6 +92,14 @@ The room and the page inside the monitor (`os/shell.js`) talk with `postMessage`
 - Inside the screen the desktop has the keyboard. Do not attach key listeners to the iframe's window: Escape there first closes windows, and only then leaves.
 - "Open case" closes the card, moves the camera to the desk shot and then flies in. The detour is on purpose: the straight line from the shelf to the monitor runs through the plant. The case is opened at the start, so it is already on the monitor while the camera approaches.
 - "Back to the room" stays at the bottom right as the way out that always works. The desktop keeps that corner free.
+
+## Keyboard, failure, reduced motion
+
+- **Keyboard.** `#keys` in `index.html` holds real buttons, built by `main.js`: "Open the desktop" and one per shelf object, labelled with the project title from `content/projects.json`. They are clipped to nothing until one of them has keyboard focus (`:focus-visible`), so the mouse visitor never sees them. A button opens the card and puts the focus on "Open case"; Escape closes the card and gives the focus back. After leaving the desktop with the keyboard, the focus lands on "Open the desktop".
+- **Escape in the room page while inside the screen** (the visitor tabbed out of the desktop): with a window open, the focus goes back to the desktop instead of leaving. The room reads `data-windows` on the desktop's `<html>` (same origin), so no fourth message is needed.
+- **Failure.** No WebGL 2, or `room.glb`, a light file or a content file fails to load: `#fallback` shows one line and a link to `plain/`. Try it with `/?light=nope`. A failure after loading (a missing named node in the glTF) is not caught.
+- **Reduced motion** (`prefers-reduced-motion: reduce`): `Director.calm` switches off drift, parallax and the opening push-in, and every camera move, the flight into the screen included, is a cut behind a 0.22 s fade of `#veil` (`cut()` and `travel()` in `main.js`). The arrival measure is the same. Dust and the shelf lift still move a little.
+- **Meta tags** in `index.html` are copied from `content/profile.json` (name, headline), because link previews do not run scripts. Keep them in step. `og:image` is relative: make it an absolute address once the host is known, most previewers need that. To renew `og.png`: load `/?t=12` at 1200x630, hide `#hint`, `#links`, `#credit`, `#keys`, screenshot.
 
 ## Known limits
 

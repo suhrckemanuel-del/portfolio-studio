@@ -41,6 +41,7 @@ export class Director {
     this.from = null; this.to = null; this.k = 1; this.dur = 1; this.fn = ease.inOut; this.done = null;
     this.mouse = new THREE.Vector2(); this.smooth = new THREE.Vector2();
     this.opening = true;            // slow push-in on the first shot
+    this.calm = false;              // reduced motion: no drift, no parallax, no push-in (set by main.js)
     this.progress = 1;
   }
   jump(shot) { this.cur = toPose(shot); this.to = null; this.k = 1; }
@@ -70,11 +71,11 @@ export class Director {
     const fwd = new THREE.Vector3().subVectors(c.target, c.pos).normalize();
     const right = new THREE.Vector3().crossVectors(fwd, cam.up).normalize();
     const up = new THREE.Vector3().crossVectors(right, fwd);
-    const amp = c.drift * c.free;
+    const amp = this.calm ? 0 : c.drift * c.free;
     const dx = Math.sin(t * 0.115) * 0.10 + Math.sin(t * 0.047 + 2.0) * 0.05 + this.smooth.x * 0.20;
     const dy = Math.sin(t * 0.083 + 1.3) * 0.030 - this.smooth.y * 0.08;
     let dz = Math.sin(t * 0.06 + 0.5) * 0.06;
-    if (this.opening) dz -= (1 - ease.out(Math.min(1, t / 11))) * 0.75;
+    if (this.opening && !this.calm) dz -= (1 - ease.out(Math.min(1, t / 11))) * 0.75;
     cam.position.copy(c.pos).addScaledVector(right, dx * amp).addScaledVector(up, dy * amp).addScaledVector(fwd, dz * amp);
     cam.up.set(0, 1, 0);
     cam.lookAt(new THREE.Vector3().copy(c.target).addScaledVector(right, dx * amp * 0.22).addScaledVector(up, dy * amp * 0.2));

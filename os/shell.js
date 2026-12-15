@@ -10,6 +10,7 @@ const apps = new Map();     // id -> program
 const wins = [];            // open windows, the last one is on top
 const waiting = [];         // requests that arrived before the programs had loaded
 let ready = false;
+let arrived = false;        // has the camera reached the screen once
 
 // Standing alone, the visitor is always "inside". On the monitor, the room says when the camera arrives.
 html.dataset.inside = embedded ? 'false' : 'true';
@@ -25,7 +26,10 @@ addEventListener('message', e => {
   if (!m || typeof m !== 'object') return;
   if (m.type === 'studio:inside') {
     html.dataset.inside = m.inside ? 'true' : 'false';
+    fitDesk();
     if (m.inside && top()) takeFocus(top());        // a window opened from the room gets the keyboard on arrival
+    // the first arrival opens the case studies over the home, unless the room or the address already asked for a window
+    if (m.inside && !arrived) { arrived = true; if (!wins.length && !waiting.length && !location.hash) request('cases'); }
   }
   if (m.type === 'studio:open') request(String(m.app || ''), m.arg == null ? '' : String(m.arg));
 });
@@ -81,12 +85,20 @@ function open(id, arg) {
     setTitle(t) { el.querySelector('.win-sub').textContent = t || ''; },
     open(otherId, a) { return !!open(otherId, a); },   // open another program
     has(otherId) { return apps.has(otherId); },        // is a program with this id registered
-    url(path) { return new URL(path, ROOT).href; },    // address of a file, given relative to the site root
+    url(path) { return siteUrl(path); },               // address of a file, given relative to the site root, or null
     onClose(fn) { w.onClose.push(fn); },
   };
   try { app.open(w.body, content, os); } catch (err) { console.error(err); }
   focus(w);
   return w;
+}
+
+// The address of a file of this site. Anything that would leave the site (another host, javascript:, data:) gives null.
+function siteUrl(path) {
+  try {
+    const u = new URL(String(path ?? ''), ROOT);
+    return (u.protocol === 'http:' || u.protocol === 'https:') && u.origin === location.origin ? u.href : null;
+  } catch { return null; }
 }
 
 // First position: centred above the free strip at the bottom, each further window a step down and right.
@@ -183,7 +195,23 @@ layer.addEventListener('pointerdown', e => {
   e.preventDefault();
   takeFocus(w);
 });
-addEventListener('resize', () => wins.forEach(settle));
+addEventListener('resize', () => { wins.forEach(settle); fitDesk(); });
+
+// Seen from the room on a tall, narrow window (a phone), the monitor keeps a landscape screen (MIN_ASPECT in
+// room/screen.js), so only a band of the page as high as the window width / 1.3 shows on the glass. Until the
+// camera arrives, the idle desk is scaled down to fit that band. Inside, it is full size again.
+const MIN_ASPECT = 1.3;
+function fitDesk() {
+  const desk = $('desk');
+  desk.style.scale = '';
+  if (html.dataset.inside === 'true') return;
+  const band = innerWidth / MIN_ASPECT;
+  if (band >= innerHeight) return;
+  const kids = [...desk.children];      // offsets, not client rects: they ignore the scale and its transition
+  const h = Math.max(...kids.map(k => k.offsetTop + k.offsetHeight)) - Math.min(...kids.map(k => k.offsetTop));
+  const s = Math.min(1, band * 0.88 / h);
+  if (s < 1) { desk.style.transformOrigin = '50% ' + (innerHeight / 2 - desk.offsetTop) + 'px'; desk.style.scale = String(s); }
+}
 
 // Escape closes the top window. With no window open it leaves to the room.
 addEventListener('keydown', e => {
@@ -195,7 +223,8 @@ addEventListener('keydown', e => {
 
 // ------------------------------------------------------------------ the address: #<program>/<argument>
 function route() {
-  const h = decodeURIComponent(location.hash.slice(1));
+  let h;
+  try { h = decodeURIComponent(location.hash.slice(1)); } catch { return; }      // a malformed address is ignored
   if (!h) return;
   const cut = h.indexOf('/'), id = cut < 0 ? h : h.slice(0, cut), arg = cut < 0 ? '' : h.slice(cut + 1);
   const w = top();
@@ -226,7 +255,17 @@ try {
   content.projects = projects.projects || [];
   content.profile = profile;
   $('name').textContent = $('bar-name').textContent = profile.name || '';
-  $('focus').textContent = (profile.focus || []).join(' · ');
+  $('focus').textContent = profile.headline || '';         // the role under the name; the interests are in About
+  // the next step under the program icons: the CV when there is one, then the profiles. Empty, the row hides (os.css, #next).
+  const web = u => typeof u === 'string' && /^https?:/i.test(u);
+  const pill = (label, href) => {
+    const a = document.createElement('a');
+    a.className = 'btn'; a.textContent = label; a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer';
+    $('next').append(a);
+  };
+  const cv = typeof profile.cv === 'string' ? profile.cv.trim() : '';      // a web address, or a file in the repo such as content/cv/x.pdf
+  if (web(cv) || (/^[\w-][\w./-]*$/.test(cv) && !cv.includes('..'))) pill('CV (PDF)', web(cv) ? cv : new URL(cv, ROOT).href);
+  for (const l of profile.links || []) if (l && l.label && web(l.url)) pill(l.label === 'LinkedIn' ? 'Contact on LinkedIn' : l.label, l.url);
   if (profile.name) document.title = profile.name + ' · Desktop';
 
   const loaded = await Promise.all(list.map(id => import(`./apps/${id}/app.js`)
@@ -244,5 +283,7 @@ try {
 
 ready = true;
 html.classList.add('ready');
+fitDesk();
+document.fonts?.ready.then(fitDesk);
 route();
 for (const [id, arg] of waiting.splice(0)) open(id, arg);
