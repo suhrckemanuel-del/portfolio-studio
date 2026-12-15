@@ -72,6 +72,16 @@ if (firstCase) await visit(`/os/index.html#cases/${firstCase.id}`, 'site: a case
 await visit('/os/index.html#library', 'site: library', async page => {
   await page.waitForSelector('.library h1', { timeout: 15000 });
 });
+await visit('/os/index.html#teaching', 'site: teaching', async page => {
+  await page.waitForSelector('.library h1', { timeout: 15000 });
+});
+// the room's second screen: the laptop shows the teaching hub, and the camera can fly into it
+await visit('/?t=9&view=laptop', 'room: laptop', async page => {
+  await page.waitForFunction(() => window.studio && window.studio.mode === 'screen', null, { timeout: 45000 });
+  const hash = await page.evaluate(() => document.querySelector('#hub-layer iframe')?.contentWindow.location.hash);
+  if (hash !== '#teaching') bad('room: laptop', `the laptop shows ${hash}, expected #teaching`);
+  return { laptop: hash };
+});
 // a shared link: the room flies into the screen with the piece open
 const shared = pieces.find(p => siteAddress(p));
 if (shared) await visit(`/?open=${shared.id}&t=9`, 'shared link', async page => {
@@ -82,7 +92,7 @@ if (shared) await visit(`/?open=${shared.id}&t=9`, 'shared link', async page => 
 });
 
 // the built pages: status, link preview tags, preview image, no script
-const pages = ['/work/', ...pieces.map(pagePath)];
+const pages = ['/work/', ...pieces.map(pagePath).filter(Boolean)];
 for (const path of process.argv.includes('--quick') ? pages.slice(0, 2) : pages) {
   await visit(path, path, async page => {
     const tags = await page.evaluate(() => Object.fromEntries(['og:title', 'og:description', 'og:image', 'twitter:card']

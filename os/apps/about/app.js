@@ -34,6 +34,21 @@ export default {
       sec.append(list); inner.append(sec);
     }
 
+    // beyond work: the entries of content/projects.json with kind "life" (they stand in the bookcase in the room)
+    const life = (content.projects || []).filter(e => e.kind === 'life');
+    if (life.length) {
+      const sec = el('section', 'about-sec');
+      sec.append(el('h2', 'label', 'Beyond work'));
+      const list = el('dl', 'facts about-life');
+      list.style.gridTemplateColumns = 'minmax(0, 1fr)';      // one per line: the texts are sentences
+      for (const e of life) {
+        const d = el('div');
+        d.append(el('dt', null, e.title), el('dd', null, e.summary || ''));
+        list.append(d);
+      }
+      sec.append(list); inner.append(sec);
+    }
+
     // any other field of the profile, shown as a plain row
     const known = ['name', 'headline', 'about', 'focus', 'cv', 'links'];
     const extra = el('dl', 'facts');

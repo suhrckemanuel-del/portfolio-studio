@@ -82,30 +82,33 @@ const row = (p, i) => `<li><a class="row ${tone(p, i)}" href="${esc(pagePath(p))
 export function piece(ctx, p, { body, studio, others, demoBuilt }) {
   const kind = kindOf(p);
   const i = 0;                       // tone() uses the shelf slot; with no slot a piece is warm
-  const L = p.library || {}, V = p.video || {};
-  const rows = p.kind === 'library'
-    ? [['Topic', L.topic], ['Level', L.level && cap(L.level)], ['Format', L.format && cap(L.format)], ['Year', p.year]]
+  const L = p.library || p.training || {}, V = p.video || {};
+  const rows = p.kind === 'library' || p.kind === 'training'
+    ? [['Topic', L.topic], ['Level', L.level && cap(L.level)], ['Format', L.format && cap(L.format)],
+       ...(p.kind === 'training' ? [['Audience', L.audience], ['Length', L.length], ['Licence', L.licence]] : []), ['Year', p.year]]
     : [['Role', p.role], ['Year', p.year], ['Type', p.type || kind], ['Stack', (p.stack || []).join(', ')], ...(p.kind === 'video' ? [['Length', V.length]] : [])];
 
   const actions = [];
   if (studio) actions.push(`<a class="btn main" href="${esc(studio)}">Open in the studio</a>`);
   if (p.kind === 'video' && filled(V.url)) actions.push(ext(V.url, 'Watch the video'));
-  if (p.kind === 'library' && filled(L.file)) actions.push(`<a class="btn" href="${esc(fileLink(L.file))}" download>Download the ${esc(L.format || 'file')}</a>`);
-  if (p.kind === 'library' && filled(L.url)) actions.push(ext(L.url, 'Open the ' + (L.format || 'source')));
+  if ((p.kind === 'library' || p.kind === 'training') && filled(L.file)) actions.push(`<a class="btn" href="${esc(fileLink(L.file))}" download>Download the ${esc(L.format || 'file')}</a>`);
+  if ((p.kind === 'library' || p.kind === 'training') && filled(L.url)) actions.push(ext(L.url, 'Open the ' + (L.format || 'source')));
   for (const l of p.links || []) if (l && /^https:\/\//.test(l.url || '')) actions.push(ext(l.url, l.label || l.url));
 
   const media = p.kind === 'video' && filled(V.file)
     ? `<figure class="w-video"><video controls preload="none" src="${esc(fileLink(V.file))}"${filled(V.poster) ? ` poster="${esc(fileLink(V.poster))}"` : ''}></video>${filled(V.transcript) ? '<figcaption>The transcript follows below.</figcaption>' : ''}</figure>`
     : '';
   const textHead = p.kind === 'video' && body ? '<h2 class="label w-text-head">Transcript</h2>' : '';
+  const reuse = p.kind === 'training' && filled(L.licence) ? `<p class="quiet w-note">Free to reuse and adapt under ${esc(L.licence)}, with credit.</p>` : '';
   const demoNote = p.kind === 'demo' || demoBuilt ? '<p class="quiet w-note">The demo runs inside the studio, on the screen of the computer.</p>' : '';
 
   // More work: the other pieces, so every shared link leads into the rest
-  const moreWork = others.filter(isWork), moreLib = others.filter(q => !isWork(q));
-  const more = (moreWork.length || moreLib.length) ? `
+  const moreWork = others.filter(isWork), moreLib = others.filter(q => q.kind === 'library'), moreTeach = others.filter(q => q.kind === 'training');
+  const more = (moreWork.length || moreLib.length || moreTeach.length) ? `
 <nav class="w-more" aria-labelledby="more-h">
   <div class="head"><h2 id="more-h">More work</h2><a href="/work/">All work</a></div>
   ${moreWork.length ? `<ol class="w-rows">${moreWork.map(row).join('')}</ol>` : ''}
+  ${moreTeach.length ? `<h3 class="label w-sub">Teaching</h3><ol class="w-rows">${moreTeach.map(row).join('')}</ol>` : ''}
   ${moreLib.length ? `<h3 class="label w-sub">From the library</h3><ol class="w-rows">${moreLib.map(row).join('')}</ol>` : ''}
 </nav>` : '';
 
@@ -116,6 +119,7 @@ export function piece(ctx, p, { body, studio, others, demoBuilt }) {
   ${p.summary ? `<p class="lead">${esc(p.summary)}</p>` : ''}
   ${facts(rows)}
   ${actions.length ? `<div class="actions">${actions.join('')}</div>` : ''}
+  ${reuse}
   ${demoNote}
   ${media}
   ${body ? `${textHead}<div class="prose numbered">\n${body}</div>` : ''}
@@ -127,9 +131,19 @@ ${more}
 }
 
 // The list of all work, and of the library. Also where the plain page (run 4) points for now.
-export function list(ctx, work, library) {
+export function list(ctx, work, library, teaching = [], life = []) {
   const cases = work.filter(p => textOf(p)).length;
   const sub = work.length ? cap(count(work.length, 'piece of work', 'pieces of work')) + (cases ? `, ${cases === work.length ? 'each' : count(cases, 'one', 'some')} with a text you can read.` : '.') : '';
+  const section = (id, title, items) => items.length ? `
+<section class="w-more" aria-labelledby="${id}-h">
+  <div class="head"><h2 id="${id}-h">${title}</h2><span>${esc(String(items.length).padStart(2, '0'))}</span></div>
+  <ol class="w-rows">${items.map(row).join('')}</ol>
+</section>` : '';
+  const beyond = life.length ? `
+<section class="w-more" aria-labelledby="life-h">
+  <div class="head"><h2 id="life-h">Beyond work</h2></div>
+  ${facts(life.map(p => [p.title, p.summary]))}
+</section>` : '';
   const lib = library.length ? `
 <section class="w-more" aria-labelledby="lib-h">
   <div class="head"><h2 id="lib-h">Library</h2><span>${esc(String(library.length).padStart(2, '0'))}</span></div>
@@ -146,7 +160,9 @@ export function list(ctx, work, library) {
   <div class="head"><h2 id="work-h">Selected work</h2><span>${esc(String(work.length).padStart(2, '0'))}</span></div>
   <ol class="w-rows">${work.map(row).join('')}</ol>
 </section>
+${section('teach', 'Teaching', teaching)}
 ${lib}
+${beyond}
 </main>`;
   const description = [ctx.focus.join(', '), sub].filter(Boolean).join('. ');
   return page(ctx, { title: `${ctx.name} · Work`, description, image: '/og/home.png', path: '/work/', body: html, cls: 'w-list' });
@@ -166,7 +182,7 @@ export function notFound(ctx) {
 
 // A plain index for language models (llmstxt.org): what is here, one line per piece, with the address
 // of its page and of its Markdown text.
-export function llms(ctx, work, library) {
+export function llms(ctx, work, library, teaching = [], life = []) {
   const line = p => {
     const md = textOf(p) ? ` Markdown: ${ctx.SITE}/${textOf(p)}` : '';
     return `- [${p.title}](${ctx.SITE}${pagePath(p)}): ${kindOf(p)}, ${p.year}. ${p.summary || ''}${md}`;
@@ -181,7 +197,9 @@ export function llms(ctx, work, library) {
     '## Work',
     '',
     ...work.map(line),
+    ...(teaching.length ? ['', '## Teaching', '', ...teaching.map(line)] : []),
     ...(library.length ? ['', '## Library', '', ...library.map(line)] : []),
+    ...(life.length ? ['', '## Beyond work', '', ...life.map(p => `- ${p.title}: ${p.summary || ''}`)] : []),
     '',
     '## Optional',
     '',

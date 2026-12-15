@@ -77,6 +77,17 @@ New, from the review of runs 7 and the site redesign (not fixed):
 | N5 | low | `CLAUDE.md` | Contract 6 does not list `?open=<id>` yet, and the layout list does not name `dist/`, `README.md`, `content/README.md` or `.github/`. Left for the owner: run 8 did not edit `CLAUDE.md`. | Add one line to contract 6 and to the layout. |
 | N6 | low | GitHub Actions | The workflow has not run on GitHub yet: `npm run smoke -- --chromium` passes locally on SwiftShader, but the Linux runner is untested until the first push. | Watch the first run. |
 
+## Update after the bookcase and laptop run (12 December 2026)
+
+Added: a tall bookcase on the right wall (books from `library` entries, objects from `life` entries, plain books as decoration), the open laptop as a second real screen with the teaching hub (`os/apps/teaching`, kind `training`), and `draft: true` for entries the owner has not checked yet (shown only with `?drafts`, never built). Fifteen drafts from the owner's vault wait for his check. Re-baked `dusk` (the only state). Checked at 1920x1080, 1366x768, 2560x1080 and 390x844: 60 fps, arrival in both screens under 0.001 px (the screens' CSS scene now runs in millimetres), no errors, no host but Google Fonts; 847 fps uncapped at 1920. The hint is shorter and says less on phones (eases N4).
+
+| Id | Severity | Where | What | Fix |
+| --- | --- | --- | --- | --- |
+| B1 | medium | `content/projects.json` | Reviewed with the owner on 12 December 2026. Live: the two Anthropic certificates (as downloads), basketball, the brainwave car. Confirmed but still drafts, because no file is attached yet: the five trainings (licence CC BY 4.0, chosen by the owner), the LBO drills (need a clean copy without firm names or the third-party solutions file) and the Excel course. Dropped by the owner: AmplifyME, podcasts, languages, strength training. Until the trainings have files, the Teaching page says nothing is published yet. | Export each training's slides to PDF, check for client names and third-party images (AI Academy lesson 3 needs source credits), add as `training.file`, remove `draft`. |
+| B2 | low | `room/main.js` | `uFly` is shared: while the camera flies into the laptop, the monitor also flattens its curve and dims its glow. Barely visible. | A fly uniform per screen. |
+| B3 | low | `room/bookcase.js` | Until the owner confirms the drafts, the live bookcase holds only plain books: nothing in it can be selected, and the laptop's hub says nothing is published yet. | Clears with B1. |
+| B4 | low | `CLAUDE.md` | Contract 2 names only `shelf-1` to `shelf-6`; contract 6 lacks `?view=case`, `?view=laptop`, `?drafts`; "Who does what" still gives the room to Fable (the owner decided on 11 December 2026 that Opus does it). Left for the owner. | Three lines in `CLAUDE.md`. |
+
 ## Not checked
 
 - Safari and Firefox. Everything was run in Chrome. The desktop uses container queries and named capture groups, which need Safari 16.4 or later.

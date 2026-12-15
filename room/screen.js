@@ -12,11 +12,18 @@ import { U } from './glsl.js';
 
 const INSET = 0.996;            // the page is a hair smaller than the glass, like a real panel
 const MIN_ASPECT = 1.3, MAX_ASPECT = 2.7;
+// The page's 3D scene runs in millimetres. The browser composes CSS 3D transforms in 32-bit floats; in
+// metres, next to a perspective of some 1800 px, that costs a fixed ~0.04 mm of depth, which is 0.14 px
+// at the edge of the small laptop screen. In millimetres the error is a thousand times smaller.
+const MM = 1000;
 export const T_ON = 2.0;        // seconds after load when the monitor switches on
 
 export class Monitor {
-  constructor({ head, screen, layer, src }) {
+  // hinge: keep the bottom edge of the head in place when it is scaled (the laptop lid on its hinge)
+  constructor({ head, screen, layer, src, title = 'Website', hinge = false }) {
     this.head = head; this.mesh = screen; this.layer = layer;
+    this.hinge = hinge ? { pos: head.position.clone(), up: new THREE.Vector3(0, 1, 0).applyQuaternion(head.quaternion) } : null;
+    if (hinge) { head.geometry.computeBoundingBox(); this.hinge.bottom = head.geometry.boundingBox.min.y; }
     screen.geometry.computeBoundingBox();
     const bb = screen.geometry.boundingBox;
     this.w = bb.max.x - bb.min.x; this.h = bb.max.y - bb.min.y;
@@ -24,7 +31,8 @@ export class Monitor {
     // edges, and the curve flattens out (uFlat, uFly) while the camera flies in.
     const sag = bb.max.z - bb.min.z, half = this.w / 2;
     this.zPlane = bb.max.z;
-    this.flat = new THREE.Vector2((half * half + sag * sag) / (2 * sag), sag);
+    // a flat screen gets a radius so large that the curve is zero
+    this.flat = sag > 1e-5 ? new THREE.Vector2((half * half + sag * sag) / (2 * sag), sag) : new THREE.Vector2(1000, 0);
     this.inside = false; this.exact = true;
 
     screen.material = new THREE.ShaderMaterial({
@@ -46,13 +54,14 @@ export class Monitor {
     });
 
     this.frame = document.createElement('iframe');
-    this.frame.src = src; this.frame.title = 'Desktop'; this.frame.tabIndex = -1;
+    this.frame.src = src; this.frame.title = title; this.frame.tabIndex = -1;
     this.frame.setAttribute('scrolling', 'no');
     this.css = new CSS3DRenderer({ element: layer });
     this.cssScene = new THREE.Scene();
     this.obj = new CSS3DObject(this.frame);
     this.frame.style.pointerEvents = 'none';
     this.cssScene.add(this.obj);
+    this.cssCamera = new THREE.PerspectiveCamera();
   }
 
   // Call on every window size change.
@@ -61,16 +70,17 @@ export class Monitor {
     const aspect = W / H, a = Math.min(MAX_ASPECT, Math.max(MIN_ASPECT, aspect));
     this.exact = a === aspect;
     this.head.scale.y = (this.w / a) / this.h;
+    if (this.hinge) this.head.position.copy(this.hinge.pos).addScaledVector(this.hinge.up, this.hinge.bottom * (1 - this.head.scale.y));
     this.head.updateMatrixWorld(true);
     this.css.setSize(W, H);
     this.frame.style.width = W + 'px'; this.frame.style.height = H + 'px';
     const s = this.w * INSET / W;
     this.planeH = s * H;
-    this.obj.position.set(0, 0, this.zPlane).applyMatrix4(this.head.matrixWorld);
+    this.center = new THREE.Vector3(0, 0, this.zPlane).applyMatrix4(this.head.matrixWorld);
     this.head.getWorldQuaternion(this.obj.quaternion);
-    this.obj.scale.set(s, s, s);
+    this.obj.position.copy(this.center).multiplyScalar(MM);
+    this.obj.scale.setScalar(s * MM);
     this.obj.updateMatrixWorld();
-    this.center = this.obj.position.clone();
     this.normal = new THREE.Vector3(0, 0, 1).applyQuaternion(this.obj.quaternion);
   }
 
@@ -95,7 +105,12 @@ export class Monitor {
     return cl((0.25 * a + 0.35 * b + 0.4 * c) * (1 - dip * 0.8) + (1 - c) * b * 0.5);
   }
 
-  render(camera) { if (!this.inside) this.css.render(this.cssScene, camera); }
+  render(camera) {
+    if (this.inside) return;
+    const c = this.cssCamera;
+    c.copy(camera, false); c.position.multiplyScalar(MM); c.updateMatrixWorld();
+    this.css.render(this.cssScene, c);
+  }
 
   // The camera has arrived: drop the 3D transform, let the page take input.
   enter() { this.inside = true; this.layer.classList.add('inside'); this.frame.style.pointerEvents = 'auto'; this.frame.tabIndex = 0; this.frame.focus(); }

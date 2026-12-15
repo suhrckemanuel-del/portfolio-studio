@@ -224,15 +224,16 @@ export const KIT = {
                paint(cyl(0.044, 0.044, 0.052), c, P + 0.130), paint(cyl(0.020, 0.020, 0.052), c, P + 0.182)],
 };
 
-function material() {
+// gloss: how much of the window the surfaces reflect (1 for the shelf's painted objects, low for paper)
+export function probeMaterial(gloss = 1) {
   return new THREE.ShaderMaterial({
     side: THREE.DoubleSide,     // lathes and plates are single surfaces
-    uniforms: { ...U, uSH: { value: Array.from({ length: 9 }, () => new THREE.Vector3()) }, uLift: { value: 0 } },
+    uniforms: { ...U, uSH: { value: Array.from({ length: 9 }, () => new THREE.Vector3()) }, uLift: { value: 0 }, uGloss: { value: gloss } },
     vertexShader: /* glsl */`attribute vec3 color; varying vec3 vW, vN, vC, vL;
       void main(){ vec4 wp = modelMatrix * vec4(position, 1.); vW = wp.xyz; vL = position; vC = color;
         vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * wp; }`,
     fragmentShader: /* glsl */`${COMMON}
-      uniform vec3 uSH[9]; uniform float uLift; uniform vec3 gSky;
+      uniform vec3 uSH[9]; uniform float uLift, uGloss; uniform vec3 gSky;
       varying vec3 vW, vN, vC, vL;
       void main(){
         vec3 N = normalize(vN) * (gl_FrontFacing ? 1. : -1.), V = normalize(cameraPosition - vW);
@@ -245,7 +246,7 @@ function material() {
         float F = 0.04 + 0.96 * pow(1. - max(dot(N, V), 0.), 5.);
         // the board above hides the sky from upward faces, so only the sides pick up the window
         float m = smoothstep(0.1, -0.5, R.z) * smoothstep(-0.02, 0.12, R.y) * (1. - smoothstep(0.35, 0.8, N.y));
-        col += skyColor(R) * m * F * 0.45 * gSky.b;
+        col += skyColor(R) * m * F * 0.45 * gSky.b * uGloss;
         gl_FragColor = vec4(finish(col), 1.);
       }`,
   });
@@ -268,7 +269,7 @@ export class Shelf {
       const plinth = clean(box(pw, P, pd)).translate((fb.min.x + fb.max.x) / 2, P / 2, (fb.min.z + fb.max.z) / 2);
       const geo = mergeGeometries([tint(plinth, GRAPHITE), ...body]);
       geo.computeBoundingBox();
-      const mesh = new THREE.Mesh(geo, material());
+      const mesh = new THREE.Mesh(geo, probeMaterial());
       const pos = slot.getWorldPosition(new THREE.Vector3()), quat = slot.getWorldQuaternion(new THREE.Quaternion());
       mesh.position.copy(pos); mesh.quaternion.copy(quat);
       mesh.name = 'object-' + project.id;

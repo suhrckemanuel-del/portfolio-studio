@@ -16,8 +16,10 @@ Read `CLAUDE.md` in the project root first. Contracts 1, 4 and 5 hold here.
 | `apps/apps.json` | The list of programs, in the order they are shown. |
 | `apps/<id>/app.js` | One program. |
 | `lib/markdown.js` | The Markdown reader: `markdown(text, base)` returns DOM nodes. The header of the file lists what it understands. `tools/lib/markdown-html.mjs` is its twin for the build (Node, HTML strings): change one, change the other. |
-| `lib/pieces.js` | The model of the content: the kinds of piece (case, demo, video, memo, library), the fields each needs, and where each opens (`siteAddress`, `pagePath`). Read by the shell, the room and the tools. `content/README.md` explains it. |
-| `apps/library/` | The library: items of kind `library` grouped by topic, and a reader for one. With none it shows its columns and says so. |
+| `lib/pieces.js` | The model of the content: the kinds of piece (case, demo, video, memo, library, training, life), the fields each needs, and where each opens (`siteAddress`, `pagePath`). Read by the shell, the room and the tools. `content/README.md` explains it. |
+| `lib/collection.js` | A list grouped by topic and a reader for one item. The library and the teaching hub are both collections, set up with a few words each. |
+| `apps/library/` | The library: items of kind `library`. Its `app.css` styles every collection. |
+| `apps/teaching/` | The teaching hub: items of kind `training`, free to reuse when they carry a licence. The laptop in the room opens the site here (`#teaching`). |
 
 All words shown come from `content/`: `projects.json`, `profile.json`, `cases/<id>.md` and `colophon.md`. Do not write project text into a program.
 
@@ -76,6 +78,8 @@ See `content/README.md`: every kind is one entry in `projects.json` and its file
 3. Start the sections with `##` headings. They are numbered and set beside their text. The title, summary and facts above come from `projects.json`, so do not repeat them in the file. Images go next to the file and are linked relative to it: `![Alt text](img/chart.png "Caption")`.
 
 ## The link to the room
+
+The same site runs on two screens in the room: the monitor and the laptop, which opens at `#teaching`. With `?drafts` in the address (the room passes it on), entries marked `draft` are shown; without it they are filtered out when the content loads in `shell.js`.
 
 Three `postMessage` messages, and no others. The shell only accepts messages from its parent page on the same origin.
 

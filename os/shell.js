@@ -186,7 +186,9 @@ try {
     getJSON(new URL('content/projects.json', ROOT)),
     getJSON(new URL('content/profile.json', ROOT)),
   ]);
-  content.projects = projects.projects || [];
+  // entries marked "draft": true are for the owner to check, shown only with ?drafts (see content/README.md)
+  const drafts = new URLSearchParams(location.search).has('drafts');
+  content.projects = (projects.projects || []).filter(p => !p.draft || drafts);
   content.profile = profile;
   index();
 

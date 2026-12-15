@@ -10,14 +10,29 @@
       "summary": "A tokenised bond for rooftop solar, stress-tested on 20,000 simulated futures. It won the STOKR challenge at the LHoFT Best Case Study Competition 2026.",
       "role": "Author",
       "year": 2026,
-      "stack": ["Excel", "Python"],
-      "tags": ["finance", "tokenisation"],
-      "object": { "slot": "shelf-1", "shape": "solar" },
+      "stack": [
+        "Excel",
+        "Python"
+      ],
+      "tags": [
+        "finance",
+        "tokenisation"
+      ],
+      "object": {
+        "slot": "shelf-1",
+        "shape": "solar"
+      },
       "caseStudy": "content/cases/solar-bond.md",
       "demo": null,
       "links": [
-        { "label": "Demo page", "url": "https://suhrckemanuel-del.github.io/two-roof-solar-bond/" },
-        { "label": "Code", "url": "https://github.com/suhrckemanuel-del/two-roof-solar-bond" }
+        {
+          "label": "Demo page",
+          "url": "https://suhrckemanuel-del.github.io/two-roof-solar-bond/"
+        },
+        {
+          "label": "Code",
+          "url": "https://github.com/suhrckemanuel-del/two-roof-solar-bond"
+        }
       ],
       "public": true,
       "placeholder": false
@@ -31,13 +46,27 @@
       "summary": "Researches organisations from their own pages, drafts tailored emails, has a second agent check every claim, and sends only inside fixed guards.",
       "role": "Head of AI, builder",
       "year": 2026,
-      "stack": ["Python", "Claude", "Gmail API"],
-      "tags": ["ai", "agents", "go-to-market"],
-      "object": { "slot": "shelf-2", "shape": "letters" },
+      "stack": [
+        "Python",
+        "Claude",
+        "Gmail API"
+      ],
+      "tags": [
+        "ai",
+        "agents",
+        "go-to-market"
+      ],
+      "object": {
+        "slot": "shelf-2",
+        "shape": "letters"
+      },
       "caseStudy": "content/cases/client-outreach.md",
       "demo": null,
       "links": [
-        { "label": "Code", "url": "https://github.com/suhrckemanuel-del/180-AI-Outreach" }
+        {
+          "label": "Code",
+          "url": "https://github.com/suhrckemanuel-del/180-AI-Outreach"
+        }
       ],
       "public": true,
       "placeholder": false
@@ -51,9 +80,19 @@
       "summary": "Reads an inbound damage report, proposes the trade and the property location with the source line for each, and lets a case worker shortlist local contractors.",
       "role": "Project lead, team of five",
       "year": 2026,
-      "stack": ["Python", "FastAPI", "Next.js"],
-      "tags": ["ai", "proptech"],
-      "object": { "slot": "shelf-3", "shape": "house" },
+      "stack": [
+        "Python",
+        "FastAPI",
+        "Next.js"
+      ],
+      "tags": [
+        "ai",
+        "proptech"
+      ],
+      "object": {
+        "slot": "shelf-3",
+        "shape": "house"
+      },
       "caseStudy": "content/cases/contractor-search.md",
       "demo": null,
       "links": [],
@@ -69,9 +108,18 @@
       "summary": "Finds the evidence a reviewer needs in approved correspondence and answers with a source for every point, so a person can check it before approving.",
       "role": "Builder, during an internship",
       "year": 2026,
-      "stack": ["Retrieval", "Knowledge base"],
-      "tags": ["ai", "finance"],
-      "object": { "slot": "shelf-4", "shape": "folder" },
+      "stack": [
+        "Retrieval",
+        "Knowledge base"
+      ],
+      "tags": [
+        "ai",
+        "finance"
+      ],
+      "object": {
+        "slot": "shelf-4",
+        "shape": "folder"
+      },
       "caseStudy": "content/cases/evidence-agent.md",
       "demo": "os/apps/evidence-agent",
       "links": [],
@@ -87,13 +135,28 @@
       "summary": "Researches a target account, keeps what was observed apart from what was inferred, scores readiness, drafts a sequence and stops at a quality gate for a person to approve.",
       "role": "Builder",
       "year": 2026,
-      "stack": ["Python", "LangGraph", "Streamlit", "Claude"],
-      "tags": ["ai", "agents", "go-to-market"],
-      "object": { "slot": "shelf-5", "shape": "funnel" },
+      "stack": [
+        "Python",
+        "LangGraph",
+        "Streamlit",
+        "Claude"
+      ],
+      "tags": [
+        "ai",
+        "agents",
+        "go-to-market"
+      ],
+      "object": {
+        "slot": "shelf-5",
+        "shape": "funnel"
+      },
       "caseStudy": "content/cases/bdr-pipeline.md",
       "demo": null,
       "links": [
-        { "label": "Code", "url": "https://github.com/suhrckemanuel-del/BDR-pipeline" }
+        {
+          "label": "Code",
+          "url": "https://github.com/suhrckemanuel-del/BDR-pipeline"
+        }
       ],
       "public": true,
       "placeholder": false
@@ -107,14 +170,171 @@
       "summary": "Pulls European startup funding news from three feeds on a daily schedule, reads company, amount, stage, country, sector and investors out of each headline, and writes a short digest of what matters.",
       "role": "Builder",
       "year": 2026,
-      "stack": ["Go", "SQLite"],
-      "tags": ["venture", "research"],
-      "object": { "slot": "shelf-6", "shape": "radar" },
+      "stack": [
+        "Go",
+        "SQLite"
+      ],
+      "tags": [
+        "venture",
+        "research"
+      ],
+      "object": {
+        "slot": "shelf-6",
+        "shape": "radar"
+      },
       "caseStudy": "content/cases/funding-radar.md",
       "demo": null,
       "links": [],
       "public": false,
       "placeholder": false
+    },
+    {
+      "id": "consultant-training",
+      "kind": "training",
+      "draft": true,
+      "title": "Answer first. Think before you prompt.",
+      "summary": "A training for consultants in three parts: how to build a deck that answers first, how AI works and how to give it context, and how to check what research tools tell you.",
+      "year": 2026,
+      "training": {
+        "topic": "AI",
+        "level": "introductory",
+        "format": "slides",
+        "audience": "Consultants at 180 Degrees Consulting Delft & Rotterdam",
+        "length": "25 minutes",
+        "licence": "CC BY 4.0"
+      }
+    },
+    {
+      "id": "words-behind-agents",
+      "kind": "training",
+      "draft": true,
+      "title": "The words behind AI agents",
+      "summary": "Hand-drawn slides that explain the terms behind AI agents: model, tool call, agent loop, API, MCP, RAG, memory, evals, hallucination and prompt injection. With a playground in the browser.",
+      "year": 2026,
+      "training": {
+        "topic": "AI",
+        "level": "introductory",
+        "format": "slides",
+        "audience": "Students and consultants new to AI",
+        "licence": "CC BY 4.0"
+      }
+    },
+    {
+      "id": "case-workshop",
+      "kind": "training",
+      "draft": true,
+      "title": "Case workshop for incoming students",
+      "summary": "I co-led the case workshop at the recruitment opening event of 180 Degrees Consulting Delft & Rotterdam, and ran my own room through the case, exhibit by exhibit.",
+      "year": 2026,
+      "training": {
+        "topic": "Consulting",
+        "level": "introductory",
+        "format": "workshop",
+        "audience": "Incoming students",
+        "licence": "CC BY 4.0"
+      }
+    },
+    {
+      "id": "craft-and-ai-sessions",
+      "kind": "training",
+      "draft": true,
+      "title": "Case sessions on consulting craft and AI",
+      "summary": "As Head of AI I teach the branch's consultants consulting craft and practical AI, in case sessions and workshops.",
+      "year": 2026,
+      "training": {
+        "topic": "Consulting",
+        "level": "introductory",
+        "format": "workshop",
+        "audience": "Consultants at 180 Degrees Consulting Delft & Rotterdam",
+        "licence": "CC BY 4.0"
+      }
+    },
+    {
+      "id": "education-system",
+      "kind": "training",
+      "draft": true,
+      "title": "A training system for a consulting club",
+      "summary": "A design, not yet launched: why standard workshops fail, a curriculum in three tracks (consulting craft, AI literacy, AI-assisted consulting) and how to run it week by week.",
+      "year": 2026,
+      "training": {
+        "topic": "Consulting",
+        "level": "intermediate",
+        "format": "notes",
+        "licence": "CC BY 4.0"
+      }
+    },
+    {
+      "id": "claude-101",
+      "kind": "library",
+      "title": "Claude 101",
+      "summary": "Anthropic's introductory course on working with Claude. Completed.",
+      "year": 2026,
+      "library": {
+        "topic": "AI",
+        "level": "introductory",
+        "format": "certificate",
+        "file": "content/library/claude-101-certificate.pdf"
+      }
+    },
+    {
+      "id": "ai-fluency",
+      "kind": "library",
+      "title": "AI Fluency: Framework and Foundations",
+      "summary": "Anthropic's course on working with AI well: delegation, description, discernment and diligence. Completed.",
+      "year": 2026,
+      "library": {
+        "topic": "AI",
+        "level": "introductory",
+        "format": "certificate",
+        "file": "content/library/ai-fluency-certificate.pdf"
+      }
+    },
+    {
+      "id": "lbo-debt-drills",
+      "kind": "library",
+      "draft": true,
+      "title": "LBO debt-schedule drills",
+      "summary": "Four timed Excel drills of rising difficulty: a term loan, a cash sweep, a revolver with PIK mezzanine, and interest on average balances with a circularity switch. Each comes with answers and checks.",
+      "year": 2026,
+      "library": {
+        "topic": "Finance",
+        "level": "intermediate",
+        "format": "exercise"
+      }
+    },
+    {
+      "id": "keyboard-excel",
+      "kind": "library",
+      "draft": true,
+      "title": "Keyboard-only Excel modelling",
+      "summary": "My own course towards modelling without the mouse: keyboard-only Excel first, then a three-statement model, a DCF and comparable companies.",
+      "year": 2026,
+      "library": {
+        "topic": "Finance",
+        "level": "introductory",
+        "format": "course"
+      }
+    },
+    {
+      "id": "basketball",
+      "kind": "life",
+      "title": "Basketball",
+      "summary": "I play basketball. At the European School I organised ten school tournaments, open to students outside the usual teams.",
+      "object": {
+        "slot": "case-1",
+        "shape": "basketball"
+      }
+    },
+    {
+      "id": "brainwave-car",
+      "kind": "life",
+      "title": "A car steered by brainwaves",
+      "summary": "With a teammate I built a car on a Raspberry Pi that is steered by brainwaves. It was a top-10 finalist at the European Schools Science Symposium.",
+      "year": 2024,
+      "object": {
+        "slot": "case-3",
+        "shape": "car"
+      }
     }
   ]
 }

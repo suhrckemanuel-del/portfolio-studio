@@ -14,12 +14,14 @@ import { readFile, readdir, stat } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import { resolve, relative, join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { COMMON, KINDS, LEVELS, FORMATS, programOf, textOf } from '../os/lib/pieces.js';
+import { COMMON, NO_YEAR, KINDS, LEVELS, FORMATS, LICENCES, programOf, textOf } from '../os/lib/pieces.js';
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const allowPlaceholders = process.argv.includes('--allow-placeholders');
 const errors = [], notes = [];
-const fail = (where, what) => errors.push(`${where}: ${what}`);
+// a draft ("draft": true) is shown only with ?drafts and never built: what is still missing is a note, not an error
+let draft = false;
+const fail = (where, what) => (draft ? notes : errors).push(`${where}: ${draft ? 'draft, still to do: ' : ''}${what}`);
 const exists = async p => { try { await stat(resolve(root, p)); return true; } catch { return false; } };
 const filled = v => (Array.isArray(v) ? v.length > 0 : v !== undefined && v !== null && String(v).trim() !== '');
 const isPath = v => typeof v === 'string' && !/^[a-z]+:/i.test(v) && !v.startsWith('/') && !v.includes('..');
@@ -33,14 +35,19 @@ if (!Array.isArray(projects)) { fail('content/projects.json', '"projects" must b
 const shelfCode = await readFile(resolve(root, 'room/shelf.js'), 'utf8');
 const kitBlock = shelfCode.slice(shelfCode.indexOf('const KIT'));
 const SHAPES = [...kitBlock.matchAll(/^  ([a-z]+): c =>/gm)].map(m => m[1]);
+const caseCode = await readFile(resolve(root, 'room/bookcase.js'), 'utf8');
+const LIFE_SHAPES = [...caseCode.slice(caseCode.indexOf('const LIFE')).matchAll(/^  ([a-z]+): (?:c|\(\)) =>/gm)].map(m => m[1]);
 const programs = new Set((await readdir(resolve(root, 'os/apps'), { withFileTypes: true })).filter(d => d.isDirectory()).map(d => d.name));
 const listed = new Set(await read('os/apps/apps.json'));
 
 const ids = new Set(), codes = new Set(), slots = new Set();
 for (const [n, p] of projects.entries()) {
   const at = `content/projects.json entry ${n + 1}` + (p && p.id ? ` ("${p.id}")` : '');
+  draft = false;
   if (!p || typeof p !== 'object') { fail(at, 'is not an object'); continue; }
-  for (const k of COMMON) if (!filled(p[k])) fail(at, `has no "${k}"`);
+  draft = p.draft === true;
+  if (draft) notes.push(`${at}: is a draft, shown only with ?drafts and left out of the build. Remove "draft" once the owner has checked it`);
+  for (const k of COMMON) if (!filled(p[k]) && !(k === 'year' && NO_YEAR.includes(p.kind))) fail(at, `has no "${k}"`);
   const kind = KINDS[p.kind];
   if (p.kind && !kind) fail(at, `kind "${p.kind}" is not one of ${Object.keys(KINDS).join(', ')}`);
   if (kind) for (const k of kind.needs) if (!filled(p[k])) fail(at, `is a ${p.kind} and needs "${k}"`);
@@ -52,7 +59,14 @@ for (const [n, p] of projects.entries()) {
   if (p.placeholder === true && !allowPlaceholders) fail(at, 'is a placeholder (placeholder: true). Replace it with real work, or run with --allow-placeholders while building');
 
   // the shelf
-  if (p.object) {
+  if (p.object && p.kind === 'life') {
+    // the bookcase: up to two objects to a row
+    const { slot, shape } = p.object;
+    if (!/^case-[1-5]$/.test(slot || '')) fail(at, `object.slot "${slot}" must be case-1 (top) to case-5 (bottom)`);
+    else if (projects.filter(q => q && q.kind === 'life' && q.object?.slot === slot && (!q.draft || draft)).length > 2) fail(at, `row ${slot} holds more than two objects`);
+    if (!LIFE_SHAPES.includes(shape)) fail(at, `object.shape "${shape}" is not in the kit in room/bookcase.js (${LIFE_SHAPES.join(', ')})`);
+  } else if (p.object) {
+    // the shelf
     const { slot, shape } = p.object;
     if (!/^shelf-[1-6]$/.test(slot || '')) fail(at, `object.slot "${slot}" must be shelf-1 to shelf-6`);
     else if (slots.has(slot)) fail(at, `object.slot ${slot} is taken by another entry`);
@@ -80,6 +94,16 @@ for (const [n, p] of projects.entries()) {
     for (const k of ['file', 'notes']) if (filled(l[k])) files.push(['library.' + k, l[k]]);
     if (filled(l.url) && !/^https:\/\//.test(l.url)) fail(at, 'library.url must start with https://');
   }
+  if (p.kind === 'training' && p.training) {
+    const t = p.training;
+    if (!filled(t.topic)) fail(at, 'training needs "topic" (for example "AI" or "Consulting")');
+    if (!LEVELS.includes(t.level)) fail(at, `training.level must be one of ${LEVELS.join(', ')}`);
+    if (!FORMATS.includes(t.format)) fail(at, `training.format must be one of ${FORMATS.join(', ')}`);
+    if (!filled(t.file) && !filled(t.url) && !filled(t.notes)) fail(at, 'training needs "notes" (Markdown), "file" (the slides) or "url"');
+    if (filled(t.licence) && !LICENCES.includes(t.licence)) fail(at, `training.licence must be one of ${LICENCES.join(', ')}`);
+    for (const k of ['file', 'notes']) if (filled(t[k])) files.push(['training.' + k, t[k]]);
+    if (filled(t.url) && !/^https:\/\//.test(t.url)) fail(at, 'training.url must start with https://');
+  }
   for (const [k, f] of files) {
     if (!isPath(f) || !f.startsWith('content/')) fail(at, `${k} "${f}" must be a path inside content/, such as content/cases/${p.id}.md`);
     else if (!(await exists(f))) fail(at, `${k} names ${f}, which does not exist`);
@@ -102,6 +126,7 @@ for (const [n, p] of projects.entries()) {
   }
 }
 
+draft = false;
 // ------------------------------------------------------------------ 2. the profile
 let profile = {};
 try { profile = await read('content/profile.json'); } catch (e) { fail('content/profile.json', 'cannot be read: ' + e.message); }

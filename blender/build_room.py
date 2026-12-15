@@ -274,9 +274,46 @@ def build_monitor():
     bm = bmesh.new()
     add_box(bm, (0.36, 0.125, 0.012), (0, 0, 0.006), bevel=0.004)
     make('keyboard', bm, M['graphite'], loc=(DESK.x, 2.06, DESK_H))
+    build_laptop()
+
+# The open laptop: the second screen. It shows the teaching hub, a real page like the monitor.
+# The lid's origin is the centre of its screen (room/screen.js expects that); the page scales the lid
+# in height to the window's proportions and keeps its bottom edge on the hinge.
+LAPTOP = Vector((DESK.x + 0.70, 2.15, DESK_H))
+LAPTOP_TURN = radians(-16)                 # turned a little towards the visitor at the desk
+LID_LEAN = radians(-19)                    # leaned back from upright
+LAP_W, LAP_D, LAP_T = 0.31, 0.215, 0.013
+LSCR_W, LSCR_H = 0.284, 0.284 * 9 / 16
+LID_TOP, LID_BOT, LID_T = 0.011, 0.030, 0.006
+
+def build_laptop():
+    rz = Matrix.Rotation(LAPTOP_TURN, 4, 'Z')
     bm = bmesh.new()
-    add_box(bm, (0.325, 0.228, 0.015), (0, 0, 0.0075), bevel=0.005, seg=3)
-    make('laptop', bm, M['alu'], loc=(DESK.x + 0.74, 2.12, DESK_H), rot=(0, 0, radians(-9)))
+    add_box(bm, (LAP_W, LAP_D, LAP_T), (0, 0, LAP_T / 2), bevel=0.004, seg=3)
+    make('laptop', bm, M['alu'], loc=LAPTOP, rot=(0, 0, LAPTOP_TURN))
+    bm = bmesh.new()
+    add_box(bm, (0.272, 0.098, 0.0012), (0, 0.040, LAP_T + 0.0006))     # keys
+    add_box(bm, (0.105, 0.064, 0.0010), (0, -0.058, LAP_T + 0.0005))    # trackpad
+    make('laptop-deck', bm, M['graphite'], loc=LAPTOP, rot=(0, 0, LAPTOP_TURN), smooth=None)
+    # lid, built around the screen centre: x across, z up the screen, the screen faces -y
+    h = LSCR_H + LID_TOP + LID_BOT
+    zc = (LID_TOP - LID_BOT) / 2
+    hinge_base = Vector((0, LAP_D / 2 - 0.004, LAP_T))
+    hinge_lid = Vector((0, LID_T / 2, -LSCR_H / 2 - LID_BOT))
+    rot = Euler((LID_LEAN, 0, LAPTOP_TURN))
+    loc = LAPTOP + rz.to_3x3() @ hinge_base - rot.to_matrix() @ hinge_lid
+    bm = bmesh.new()
+    add_box(bm, (LAP_W, LID_T, h), (0, LID_T / 2, zc), bevel=0.003, seg=2)
+    lid = make('laptop-lid', bm, M['alu'], loc=loc, rot=rot)
+    bm = bmesh.new()
+    add_box(bm, (LAP_W - 0.008, 0.0008, h - 0.008), (0, -0.0004, zc))
+    bez = make('laptop-bezel', bm, M['bezel'], smooth=None)
+    bez.parent = lid
+    bm = bmesh.new()
+    y = -0.0012
+    add_quad(bm, [(-LSCR_W / 2, y, -LSCR_H / 2), (LSCR_W / 2, y, -LSCR_H / 2), (LSCR_W / 2, y, LSCR_H / 2), (-LSCR_W / 2, y, LSCR_H / 2)], (0, -1, 0))
+    scr = make('laptop-screen', bm, M['screen'], group='none', smooth=None, recalc=False)
+    scr.parent = lid
 
 LAMP = Vector((DESK.x - 0.74, 2.40, DESK_H))
 GLOBE_R = 0.088
@@ -422,9 +459,48 @@ def build_shelf():
         COL.objects.link(e)
         SLOTS.append(e)
 
+# ---------------------------------------------------------------- bookcase
+# A tall bookcase on the right wall, behind the armchair, clear of the window. Five compartments,
+# empties case-1 (top) to case-5 (bottom) at the middle of each compartment floor. Books and personal
+# objects are built in code from content/ (room/bookcase.js); the empty's `width` says how much room there is.
+CASE_Y, CASE_W, CASE_D, CASE_H = -1.08, 1.10, 0.36, 2.10
+CASE_PLINTH, CASE_BOARD, CASE_ROWS = 0.07, 0.025, 5
+CASE_GAP = (CASE_H - CASE_PLINTH - CASE_BOARD * (CASE_ROWS + 1)) / CASE_ROWS
+
+def build_bookcase():
+    x1 = RX
+    x0 = x1 - CASE_D
+    xc = (x0 + x1) / 2
+    side = 0.024
+    inner = CASE_W - 2 * side
+    bm = bmesh.new()
+    for s in (-1, 1):
+        add_box(bm, (CASE_D, side, CASE_H), (xc, CASE_Y + s * (CASE_W - side) / 2, CASE_H / 2), bevel=0.002)
+    for k in range(CASE_ROWS + 1):
+        z = CASE_PLINTH + k * (CASE_GAP + CASE_BOARD) + CASE_BOARD / 2
+        d = CASE_D - (0.0 if k in (0, CASE_ROWS) else 0.02)
+        add_box(bm, (d, inner, CASE_BOARD), (x1 - d / 2, CASE_Y, z), bevel=0.002)
+    make('case-wood', bm, M['wood'])
+    bm = bmesh.new()
+    add_box(bm, (0.012, inner, CASE_H - CASE_PLINTH), (x1 - 0.006, CASE_Y, CASE_PLINTH + (CASE_H - CASE_PLINTH) / 2))
+    add_box(bm, (CASE_D - 0.03, inner, CASE_PLINTH), (x1 - (CASE_D - 0.03) / 2, CASE_Y, CASE_PLINTH / 2))
+    make('case-back', bm, M['graphite'], smooth=None)
+    for r in range(CASE_ROWS):
+        k = CASE_ROWS - 1 - r                    # case-1 is the top compartment
+        z = CASE_PLINTH + CASE_BOARD + k * (CASE_GAP + CASE_BOARD)
+        e = bpy.data.objects.new('case-%d' % (r + 1), None)
+        e.empty_display_size = 0.1
+        e.location = (x0 + 0.17, CASE_Y, z)
+        e.rotation_euler = (0, 0, radians(-90))   # like the shelf: local front (-Y) faces the room
+        e['width'] = round(inner - 0.02, 3)
+        e['height'] = round(CASE_GAP, 3)
+        COL.objects.link(e)
+        SLOTS.append(e)
+
 def build_probes():
     # small white spheres at the slots. Their baked light becomes probes.json.
     nu, nv = 24, 12
+    n = len(SLOTS)
     obs = []
     for k, e in enumerate(SLOTS):
         bm = bmesh.new()
@@ -440,7 +516,7 @@ def build_probes():
                 ids = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]
                 f = bm.faces.new([grid[q] for q in ids])
                 for loop, q in zip(f.loops, ids):
-                    loop[uvl].uv = ((k + q[0] / nu) / 6.0, q[1] / nv)
+                    loop[uvl].uv = ((k + q[0] / nu) / n, q[1] / nv)
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
         me = bpy.data.meshes.new('probe-%d' % (k + 1))
         bm.to_mesh(me)
@@ -598,6 +674,7 @@ build_chair()
 build_lounge()
 build_plant()
 build_shelf()
+build_bookcase()
 probes = build_probes()
 bg, sun = build_lights()
 bpy.context.view_layer.update()
@@ -628,9 +705,8 @@ if not NO_BAKE:
             log('baked', name, layer, size, 'px in %.1fs' % (time.time() - t))
         for p in probes:
             p.hide_render = False
-        img = bake_group('probe', probes, layer, 192, max(64, Q['samples'][layer] // 2))
-        # bake_group sized the image 192 square: only the first 32 rows are used by the uv layout
-        fit = fit_probes(img, 6)   # uv v spans the full image height
+        img = bake_group('probe', probes, layer, 32 * len(SLOTS), max(64, Q['samples'][layer] // 2))
+        fit = fit_probes(img, len(SLOTS))   # one column of 32 px per probe; uv v spans the full image height
         for e, c in zip(SLOTS, fit):
             probe_data[e.name][layer] = c
         bpy.data.images.remove(img)

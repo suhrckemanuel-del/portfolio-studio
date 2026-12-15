@@ -1,8 +1,10 @@
 // Entry point for the room. Loads the glTF, the baked light for the chosen state and the content,
-// then runs the visit: drifting camera, shelf cards, and the flight into the monitor.
+// then runs the visit: drifting camera, cards for the shelf and the bookcase, and the flight into a screen:
+// the monitor (the website) or the laptop (the same website, open at the teaching hub).
 //
-// URL controls:  ?t=<seconds> freezes time   ?view=wide|desk|shelf|screen   ?light=<state>
-//                ?open=<piece id> flies into the screen with that piece open (the built pages link here)
+// URL controls:  ?t=<seconds> freezes time   ?view=wide|desk|shelf|case|screen|laptop   ?light=<state>
+//                ?open=<piece id> flies into a screen with that piece open (the built pages link here)
+//                ?drafts shows entries marked "draft": true in content/projects.json (for checking, never linked)
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { EXRLoader } from 'three/addons/loaders/EXRLoader.js';
@@ -12,15 +14,17 @@ import { buildSkyline } from './skyline.js';
 import { buildGlass, buildDust, buildHalo } from './fx.js';
 import { SHOTS, objectShot, Director, ease } from './shots.js';
 import { Shelf } from './shelf.js';
-import { Labels, countWord } from './labels.js';
+import { Bookcase } from './bookcase.js';
+import { Labels } from './labels.js';
 import { Monitor, T_ON } from './screen.js';
-import { siteAddress } from '../os/lib/pieces.js';
+import { siteAddress, KINDS } from '../os/lib/pieces.js';
 
 const q = new URLSearchParams(location.search);
 const FROZEN = q.has('t') ? Number(q.get('t')) : null;
 const LIGHT = (q.get('light') || 'dusk').replace(/[^a-z0-9-]/gi, '');
 const VIEW = q.get('view');
 const OPEN = q.get('open');
+const DRAFTS = q.has('drafts');
 const LAYERS = ['sky', 'sun', 'lamp', 'screen'];
 const FOV_SCREEN = 34;
 const $ = id => document.getElementById(id);
@@ -78,18 +82,28 @@ let lampAt = FROZEN === null ? Infinity : -10, screenAt = FROZEN === null ? Infi
 const room = gltf.scene;
 scene.add(room);
 room.updateMatrixWorld(true);
-const slots = {}, named = {};
+const slots = {}, rows = {}, named = {};
 room.traverse(o => { named[o.name] = o; });
-// ?open=<id>: the site on the monitor starts at that piece, and the camera flies in once the room is up
-const openAt = OPEN ? siteAddress((content.projects || []).find(p => p.id === OPEN)) : '';
-const monitor = new Monitor({ head: named['monitor-head'], screen: named['monitor-screen'], layer: $('os-layer'), src: 'os/index.html' + (openAt ? '#' + openAt : '') });
+// entries marked as drafts show only with ?drafts, and the site on the screens is told the same
+const shown = (content.projects || []).filter(p => !p.draft || DRAFTS);
+const site = 'os/index.html' + (DRAFTS ? '?drafts' : '');
+// ?open=<id>: the site starts at that piece, and the camera flies in once the room is up.
+// A training opens on the laptop, everything else on the monitor.
+const openAt = OPEN ? siteAddress(shown.find(p => p.id === OPEN)) : '';
+const onLaptop = openAt.startsWith('teaching/') && !!named['laptop-screen'];
+const monitor = new Monitor({ head: named['monitor-head'], screen: named['monitor-screen'], layer: $('os-layer'), title: 'Website',
+  src: site + (openAt && !onLaptop ? '#' + openAt : '') });
+const laptop = named['laptop-screen'] ? new Monitor({ head: named['laptop-lid'], screen: named['laptop-screen'], layer: $('hub-layer'),
+  title: 'Teaching hub', hinge: true, src: site + '#' + (onLaptop ? openAt : 'teaching') }) : null;
+const screens = [monitor, laptop].filter(Boolean);
 room.traverse(o => {
   if (/^shelf-\d+$/.test(o.name)) slots[o.name] = o;
+  if (/^case-\d+$/.test(o.name)) rows[o.name] = o;
   if (!o.isMesh) return;
   const kind = o.material.userData?.kind;
   if (kind === 'emit') o.material = glowMaterial();
-  else if (kind !== 'glass' && kind !== 'screen' && o !== monitor.mesh)
-    o.material = bakedMaterial(o.material, o.userData.atlas || 'props', maps, o.name.startsWith('shelf') ? 1 : 0, o.name === 'monitor-head' ? monitor.flat : null);
+  else if (kind !== 'glass' && kind !== 'screen' && !screens.some(s => s.mesh === o))
+    o.material = bakedMaterial(o.material, o.userData.atlas || 'props', maps, /^(shelf|case)-/.test(o.name) ? 1 : 0, o.name === 'monitor-head' ? monitor.flat : null);
 });
 const lampPos = named['lamp-globe'].getWorldPosition(new THREE.Vector3());
 U.uLampPos.value.copy(lampPos);
@@ -99,16 +113,30 @@ buildDust(scene, lampPos);
 buildHalo(scene, lampPos);
 buildSkyline(outside);
 
-const projects = content.projects || [];
-const shelf = new Shelf(scene, slots, probes, projects);
+const shelf = new Shelf(scene, slots, probes, shown.filter(p => /^shelf-/.test(p.object?.slot || '')));
+const bookcase = new Bookcase(scene, rows, probes, shown);
+const holders = [shelf, bookcase];
+// the laptop is small: a box around its lid and base makes it easy to select
+let laptopHit = null;
+if (laptop) {
+  const bb = new THREE.Box3().setFromObject(named['laptop-lid']).union(new THREE.Box3().setFromObject(named['laptop'])).expandByScalar(0.03);
+  laptopHit = new THREE.Mesh(new THREE.BoxGeometry(...bb.getSize(new THREE.Vector3()).toArray()));
+  bb.getCenter(laptopHit.position); laptopHit.visible = false; laptopHit.updateMatrixWorld();
+  scene.add(laptopHit);
+}
 
 // ------------------------------------------------------------------ page text (all from content/)
 $('name').textContent = profile.name || '';
 $('focus').textContent = (profile.focus || []).join(' · ');
 if (profile.name) document.title = profile.name + ' · Studio';
-const onShelf = shelf.items.length;
-$('hint').textContent = onShelf > 1 ? `Select the screen or one of the ${countWord(onShelf)} projects on the shelf.`
-  : onShelf === 1 ? 'Select the screen or the project on the shelf.' : 'Select the screen.';
+// the hint names what the shot shows; on phones the narrow shot shows only the desk
+const onShelf = shelf.items.length, inCase = bookcase.hits.length;
+const hintParts = [laptop ? 'a screen' : 'the screen',
+  onShelf > 1 ? 'a project on the shelf' : onShelf === 1 ? 'the project on the shelf' : '',
+  inCase ? 'anything in the bookcase' : ''].filter(Boolean);
+const hintWide = 'Select ' + (hintParts.length > 1 ? hintParts.slice(0, -1).join(', ') + ' or ' + hintParts.at(-1) : hintParts[0]) + '.';
+const setHint = () => { $('hint').textContent = innerWidth < 700 ? (laptop ? 'Select a screen.' : 'Select the screen.') : hintWide; };
+setHint();
 
 // ------------------------------------------------------------------ size
 const narrow = () => innerWidth < 700;
@@ -118,15 +146,16 @@ function fit() {
   renderer.setSize(W, H);
   camera.aspect = farCamera.aspect = W / H;
   camera.updateProjectionMatrix();
-  monitor.resize(W, H);
+  for (const s of screens) s.resize(W, H);
   const dust = scene.getObjectByName('dust');
   dust.material.uniforms.uScale.value = H * ratio / 1080 * 2.2;
-  if (mode === 'screen') director.jump(monitor.pose(FOV_SCREEN));
+  if (mode === 'screen') director.jump(active.pose(FOV_SCREEN));
 }
 
 // ------------------------------------------------------------------ the visit
 let mode = 'room';              // room | card | flying | screen
-let current = null;             // shelf item whose card is open
+let current = null;             // shelf or bookcase item whose card is open
+let active = monitor;           // the screen the camera is in, or flying to
 let lastShot = home();
 const card = $('card'), leaveBtn = $('leave'), ui = $('ui');
 // name tags under the shelf (room/labels.js); a tag opens the same card as the object
@@ -137,25 +166,26 @@ const labels = new Labels(tagLayer, shelf, item => { if (mode === 'room') openCa
 
 function setMode(m) { mode = m; document.body.dataset.mode = m; }
 
-// The link to the desktop inside the monitor (os/shell.js). Three messages, see room/README.md.
-const tell = msg => { try { monitor.frame.contentWindow?.postMessage(msg, location.origin); } catch { /* page not there yet */ } };
-const tellInside = () => tell({ type: 'studio:inside', inside: mode === 'screen' });
+// The link to the site inside each screen (os/shell.js). Three messages, see room/README.md.
+const tell = (msg, s = monitor) => { try { s.frame.contentWindow?.postMessage(msg, location.origin); } catch { /* page not there yet */ } };
+const tellInside = () => { for (const s of screens) tell({ type: 'studio:inside', inside: mode === 'screen' && s === active }, s); };
 
-async function flyIn() {
+async function flyIn(screen = monitor) {
   if (mode !== 'room') return;
+  active = screen;
   setMode('flying');
-  await director.go(monitor.pose(FOV_SCREEN), 2.7, ease.land);
+  await director.go(active.pose(FOV_SCREEN), screen === monitor ? 2.7 : 2.3, ease.land);
   arrive();
 }
 function arrive() {
-  director.jump(monitor.pose(FOV_SCREEN));
+  director.jump(active.pose(FOV_SCREEN));
   director.update(0, 0);
   U.uFly.value = 1;
   draw();
   // how far the 3D-placed page is from the window rectangle at the moment of hand-over (should be ~0 px)
-  const r = monitor.frame.getBoundingClientRect();
+  const r = active.frame.getBoundingClientRect();
   window.studio.arrival = { left: r.left, top: r.top, right: r.right - innerWidth, bottom: r.bottom - innerHeight };
-  monitor.enter();
+  active.enter();
   canvas.style.visibility = 'hidden';
   canvas.style.opacity = '';
   setMode('screen');
@@ -165,7 +195,7 @@ function arrive() {
 async function flyOut() {
   if (mode !== 'screen') return;
   leaveBtn.hidden = true;
-  monitor.leave();
+  active.leave();
   canvas.style.visibility = '';
   setMode('flying');
   tellInside();
@@ -178,28 +208,34 @@ async function flyOut() {
 
 function openCard(item) {
   const p = item.project;
-  current = item; shelf.hold(item);
-  $('card-code').textContent = p.code || '';
+  current = item; for (const h of holders) h.hold(item);
+  $('card-code').textContent = p.code || KINDS[p.kind]?.label || '';
   $('card-title').textContent = p.title || '';
-  const rows = [['Role', p.role], ['Year', p.year], ['Type', p.type], ['Stack', (p.stack || []).join(', ')]].filter(r => r[1]);
+  const cap = s => (s ? s.charAt(0).toUpperCase() + s.slice(1) : '');
+  const L = p.library || {};
+  const facts = p.kind === 'library' ? [['Topic', L.topic], ['Format', cap(L.format)], ['Level', cap(L.level)], ['Year', p.year]]
+    : p.kind === 'life' ? [['Year', p.year]]
+    : [['Role', p.role], ['Year', p.year], ['Type', p.type], ['Stack', (p.stack || []).join(', ')]];
+  const rows = facts.filter(r => r[1]);
   $('card-grid').replaceChildren(...rows.map(([k, v]) => {
     const d = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd');
     dt.textContent = k; dd.textContent = v; d.append(dt, dd); return d;
   }));
   $('card-summary').textContent = p.summary || '';
   const link = $('card-link');
-  const addr = siteAddress(p);
-  link.hidden = !addr; if (addr) link.href = 'os/index.html#' + addr;
+  const addr = p.kind === 'life' ? '' : siteAddress(p);
+  link.hidden = !addr; if (addr) link.href = site + '#' + addr;
+  link.textContent = p.kind === 'library' ? 'Open in the library' : 'Open case';
   card.hidden = false;
   requestAnimationFrame(() => card.classList.add('open'));
   setMode('card');
-  director.go(objectShot(item.base), 1.7, ease.inOut);
+  director.go(objectShot(item.focus || item.base), 1.7, ease.inOut);
 }
 function closeCard(stay) {
   if (mode !== 'card') return;
   card.classList.remove('open');
   setTimeout(() => { if (mode !== 'card') card.hidden = true; }, 350);
-  current = null; shelf.hold(null);
+  current = null; for (const h of holders) h.hold(null);
   setMode('room');
   if (stay !== true) director.go(lastShot, 1.7, ease.inOut);
 }
@@ -220,40 +256,41 @@ const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
 function pick(e) {
   ptr.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
   ray.setFromCamera(ptr, camera);
-  const hit = ray.intersectObjects([monitor.mesh, ...shelf.hits], false)[0];
+  const hit = ray.intersectObjects([monitor.mesh, ...(laptop ? [laptop.mesh, laptopHit] : []), ...shelf.hits, ...bookcase.hits], false)[0];
   if (!hit) return null;
-  return hit.object === monitor.mesh ? 'screen' : hit.object.userData.item;
+  return hit.object === monitor.mesh ? 'screen' : laptop && (hit.object === laptop.mesh || hit.object === laptopHit) ? 'laptop' : hit.object.userData.item;
 }
 addEventListener('pointermove', e => {
   director.mouse.set(e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1);
   if (mode !== 'room' && mode !== 'card') return;
   const h = e.target === canvas ? pick(e) : labels.itemOf(e.target);
-  shelf.hover(h && h !== 'screen' ? h : null);
+  for (const x of holders) x.hover(h && typeof h === 'object' ? h : null);
   canvas.style.cursor = h ? 'pointer' : '';
 });
 canvas.addEventListener('click', e => {
   const h = pick(e);
   if (mode === 'card') {
-    if (h && h !== 'screen' && h !== current) { shelf.hold(null); current = null; mode = 'room'; openCard(h); }
+    if (h && typeof h === 'object' && h !== current) { for (const x of holders) x.hold(null); current = null; mode = 'room'; openCard(h); }
     else closeCard();
     return;
   }
   if (mode !== 'room') return;
-  if (h === 'screen') flyIn();
+  if (h === 'screen') flyIn(monitor);
+  else if (h === 'laptop') flyIn(laptop);
   else if (h) { openCard(h); }
 });
 const onKey = e => { if (e.key === 'Escape') { if (mode === 'card') closeCard(); else if (mode === 'screen') flyOut(); } };
 addEventListener('keydown', onKey);
 // Inside the screen the desktop has the keyboard. It closes its own windows with Escape and asks to leave when none is open.
 addEventListener('message', e => {
-  if (e.source !== monitor.frame.contentWindow || e.origin !== location.origin) return;
+  if (!screens.some(s => e.source === s.frame.contentWindow) || e.origin !== location.origin) return;
   if (e.data && e.data.type === 'studio:leave') flyOut();
 });
-monitor.frame.addEventListener('load', tellInside);
+for (const s of screens) s.frame.addEventListener('load', tellInside);
 leaveBtn.addEventListener('click', flyOut);
 $('card-close').addEventListener('click', closeCard);
 $('card-link').addEventListener('click', openCase);
-addEventListener('resize', fit);
+addEventListener('resize', () => { fit(); setHint(); });
 
 // ------------------------------------------------------------------ frame loop
 const clock = new THREE.Clock();
@@ -267,7 +304,7 @@ function draw() {
   renderer.render(outside, farCamera);
   renderer.clearDepth();
   renderer.render(scene, camera);
-  monitor.render(camera);
+  for (const s of screens) s.render(camera);
 }
 
 function frame() {
@@ -279,13 +316,16 @@ function frame() {
   const lk = Math.min(1, Math.max(0, (time - lampAt) / 0.9)), lampOn = lk * lk * (3 - 2 * lk);
   U.gLamp.value.copy(lampGain).multiplyScalar(lampOn);
   U.uLampColor.value.copy(lampColor).multiplyScalar(lampOn);
-  const power = monitor.power(time - Math.max(0, screenAt + 0.4 - T_ON));
+  const on = time - Math.max(0, screenAt + 0.4 - T_ON);
+  const power = monitor.power(on);
+  laptop?.power(on - 0.45);       // the laptop wakes a moment after the monitor
   U.gScreen.value.copy(screenGain).multiplyScalar(power);
   director.update(dt, time);
   // light on the screen surface and overlays fade as the camera closes in
   U.uFly.value = mode === 'flying' && director.to?.free === 0 ? director.progress : (mode === 'flying' ? 1 - director.progress : 0);
-  if (mode === 'flying' && !monitor.exact && director.to?.free === 0) canvas.style.opacity = String(1 - Math.max(0, (director.progress - 0.8) / 0.2));
+  if (mode === 'flying' && !active.exact && director.to?.free === 0) canvas.style.opacity = String(1 - Math.max(0, (director.progress - 0.8) / 0.2));
   shelf.update(dt);
+  bookcase.update(dt);
   labels.update(camera, mode);
   draw();
   // lower the internal resolution when frames run long, raise it again when there is room
@@ -296,7 +336,7 @@ function frame() {
 }
 
 // for tools/visit.mjs and for debugging in the console
-window.studio = { director, monitor, shelf, camera, scene, maps, SHOTS, U, renderer, flyIn, flyOut, get mode() { return mode; } };
+window.studio = { director, monitor, laptop, shelf, bookcase, camera, scene, maps, SHOTS, U, renderer, flyIn, flyOut, get mode() { return mode; } };
 
 // ------------------------------------------------------------------ start
 fit();
@@ -308,12 +348,12 @@ setMode('room');
 director.update(0, FROZEN ?? 0);
 frame();
 document.body.classList.add('ready');
-if (VIEW === 'screen') { time = FROZEN ?? 10; monitor.power(time); arrive(); }
+if (VIEW === 'screen' || (VIEW === 'laptop' && laptop)) { time = FROZEN ?? 10; monitor.power(time); laptop?.power(time); active = VIEW === 'laptop' ? laptop : monitor; arrive(); }
 // a shared link to one piece: show the room for a moment, then go to the desk and into the screen
 else if (openAt) setTimeout(async () => {
   if (mode !== 'room') return;
   await director.go(narrow() ? SHOTS.narrow : SHOTS.desk, 1.6, ease.inOut);
-  flyIn();
+  flyIn(onLaptop ? laptop : monitor);
 }, FROZEN === null ? 1400 : 300);
 renderer.setAnimationLoop(frame);
 if (FROZEN === null) {

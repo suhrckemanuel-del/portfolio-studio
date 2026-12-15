@@ -9,18 +9,19 @@ Read `CLAUDE.md` in the project root first. Its six contracts hold here.
 | File | What it does |
 | --- | --- |
 | `../blender/build_room.py` | Builds all geometry in code, bakes the light, writes `room.glb` and `light/<state>/`. |
-| `room.glb` | Geometry, material settings (in glTF `extras`), empties `shelf-1` to `shelf-6`. |
-| `light/<state>/*.exr` | Light maps. Two atlases (`shell`, `props`) times four layers (`sky`, `sun`, `lamp`, `screen`). |
-| `light/<state>/probes.json` | Light at each shelf slot, used to light the shelf objects. |
+| `room.glb` | Geometry, material settings (in glTF `extras`), empties `shelf-1` to `shelf-6` and `case-1` to `case-5` (the bookcase rows, with `width` and `height` in their extras). |
+| `light/<state>/*.exr` | Light maps. Two atlases (`shell`, `props`) times four layers (`sky`, `sun`, `lamp`, `screen`). The laptop's screen glows in the `screen` layer with the monitor. |
+| `light/<state>/probes.json` | Light at each shelf slot and each bookcase row, used to light the objects built in code. |
 | `light/<state>/light.json` | Sky colours, layer gains, exposure. Written by the bake script. |
 | `main.js` | Entry: loading, input, modes (`room`, `card`, `flying`, `screen`), frame loop. |
 | `shots.js` | Every camera position, and the `Director` that moves between them. |
 | `materials.js` | The baked material: albedo x light maps + a little live specular. |
 | `glsl.js` | Shared uniforms (`U`) and shader code: sky gradient, tone curve. |
 | `skyline.js` | Live sky, city and streets outside the glass. |
-| `shelf.js` | The kit of shelf shapes and the shelf objects. |
+| `shelf.js` | The kit of shelf shapes and the shelf objects. Exports `probeMaterial`, the light for every object built in code. |
+| `bookcase.js` | The bookcase: library entries as books, `life` entries as objects from its own kit, plain books as decoration. |
 | `labels.js` | Name tags under the shelf and the project count in the wide shot. |
-| `screen.js` | The monitor: page behind the canvas, tube switch-on, the exact fit on arrival. |
+| `screen.js` | A screen with a real page: the monitor and the laptop. Page behind the canvas, switch-on, the exact fit on arrival. |
 | `fx.js` | Glass reflection, dust, lamp halo. |
 | `room.css` | Title, shelf card, buttons. |
 
@@ -82,9 +83,19 @@ Adding a project needs no code: add the entry to `content/projects.json` with a 
 
 Every built page (`/work/<id>/`) has "Open in the studio", which links to `/?open=<id>`. The room starts the site on the monitor at that piece (its address from `siteAddress` in `os/lib/pieces.js`), shows the room for 1.4 seconds, goes to the desk and flies into the screen. The "Open case" link on a shelf card uses the same address. An id that names nothing is ignored: the room opens as usual.
 
-## For a later run (Fable): the bookshelf
+## The bookcase (`bookcase.js`)
 
-The library (`os/apps/library/`, items of kind `library` in `content/projects.json`) has no object in the room yet. A bookshelf or a row of binders, one spine per item, would make it visible from the wide shot. It touches the geometry, so it needs a re-bake of every light state: work for Fable, in its own run. Keep it data-driven like the shelf: spines from the entries, never from code, and a card or tag that opens `#library/<id>` on the screen.
+A tall bookcase on the right wall behind the armchair, clear of the window (the owner's wish). The wood and the back are baked geometry (`build_bookcase` in the build script); everything in it is built in code from `content/projects.json`, lit by the probes of its rows:
+
+- Each `library` entry is a book in the shelf's colours, by topic, in the eye-level rows first (`case-2`, `case-3`, then down and up). Hover pulls it out of the row; selecting it opens a card with "Open in the library".
+- Each `life` entry is an object from the `LIFE` kit, standing at the right end of the row its `object.slot` names. Its card has no link: the text is the whole of it, and the same lines are on About.
+- Plain books with no title fill the rows to a set share, so the case looks lived in. They are decoration, never content, cannot be selected, and are the same on every visit (seeded).
+
+To add an object shape: add an entry to `LIFE` (within 0.26 m wide, 0.24 m deep, 0.33 m tall, standing on y = 0) and name it in an entry's `object.shape`. `npm run validate` reads the kit from the file.
+
+## The laptop: the second screen
+
+The laptop on the desk is open and shows the same site, at the teaching hub (`#teaching`). It is a second `Monitor` from `screen.js` with `hinge: true`: its lid is scaled to the window's proportions like the monitor, and moved so its bottom edge stays on the hinge. Its page lies in `#hub-layer`, over the monitor's `#os-layer` and with a clear background. Select the laptop (a box around lid and base makes that easy) and the camera flies into it; Escape or "Back to the room" brings it out, past the desk. A shared link to a training (`?open=<training id>`) opens on the laptop.
 
 ### Name tags (`labels.js`)
 
@@ -97,8 +108,9 @@ The library (`os/apps/library/`, items of kind `library` in `content/projects.js
 
 All in `shots.js`.
 
-- `SHOTS` holds `wide`, `desk`, `shelf` and `narrow` (used under 700 px width). Each has `pos`, `target`, `fov` (vertical, degrees) and `drift` (how much idle movement and mouse parallax).
-- `objectShot(slotPos)` is the close shot for a shelf card.
+- `SHOTS` holds `wide`, `desk`, `shelf`, `case` (the bookcase) and `narrow` (used under 700 px width). Each has `pos`, `target`, `fov` (vertical, degrees) and `drift` (how much idle movement and mouse parallax).
+- `objectShot(slotPos)` is the close shot for a card, on the shelf and in the bookcase (it looks at the item's `focus`).
+- `?view=laptop` starts inside the laptop, like `?view=screen` inside the monitor.
 - The shot into the screen is not in the table. `Monitor.pose(fov)` in `screen.js` computes it so that the page fills the window exactly.
 - `Director.go(shot, seconds, easing)` moves the camera. `ease.land` is the curve for the flight into the screen.
 - Axes: x right, y up, z towards the back of the room. The glass wall is at z = -3.5. The room is 9 m wide, 7.5 m deep, 3.2 m high.
