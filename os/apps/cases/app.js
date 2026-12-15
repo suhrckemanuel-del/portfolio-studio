@@ -46,17 +46,12 @@ export default {
       head.append(h, el('p', 'label', projects.length + (projects.length === 1 ? ' project' : ' projects')));
       const cols = el('div', 'case-cols');
       cols.setAttribute('aria-hidden', 'true');
-      for (const c of ['Code', 'Project', 'Type']) cols.append(el('span', null, c));
+      for (const c of ['Code', 'Project', 'Type', 'Year']) cols.append(el('span', null, c));
       const list = el('ol', 'case-rows');
       for (const p of projects) {
         const li = el('li'), a = link(p.id, 'case-row');
-        // the title, then the summary in the muted meta style; the role shows in the case header (os.css, .case-main)
-        const main = el('span', 'case-main');
-        main.append(el('span', 'case-title', p.title || p.id));
-        if (p.summary) main.append(el('span', 'case-meta', p.summary));
-        // the fourth cell stays empty: the row grid keeps its columns, the year is no longer shown
-        const spare = el('span', 'case-year'); spare.setAttribute('aria-hidden', 'true');
-        a.append(el('span', 'case-code', p.code || ''), main, el('span', 'case-type', p.type || ''), spare);
+        a.append(el('span', 'case-code', p.code || ''), el('span', 'case-title', p.title || p.id),
+          el('span', 'case-type', p.type || ''), el('span', 'case-year', p.year || ''));
         const go = el('span', 'case-go'); go.innerHTML = ARROW;
         a.append(go); li.append(a); list.append(li);
       }

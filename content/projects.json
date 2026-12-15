@@ -33,7 +33,7 @@
       "id": "client-outreach",
       "kind": "case",
       "code": "OUT",
-      "title": "Client outreach system, 180 Degrees Consulting",
+      "title": "Client outreach system",
       "type": "Agent system",
       "summary": "Researches each organisation from its own pages, drafts a tailored email, has a second agent check every claim against an evidence ledger, and sends within daily caps and send windows. In use for the branch's outreach since November 2026.",
       "role": "Head of AI",
