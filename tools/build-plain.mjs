@@ -22,7 +22,7 @@ const clean = v => Array.isArray(v) ? v.map(clean)
   : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([k]) => !k.startsWith('_')).map(([k, x]) => [k, clean(x)]))
   : v;
 const profile = clean(JSON.parse(await read('content/profile.json')));
-const projects = clean(JSON.parse(await read('content/projects.json')).projects || []);
+const projects = clean(JSON.parse(await read('content/projects.json')).projects || []).filter(p => (p.kind || 'case') === 'case' && !p.draft);
 const colophon = await read('content/colophon.md');
 const cases = {};
 for (const p of projects) {

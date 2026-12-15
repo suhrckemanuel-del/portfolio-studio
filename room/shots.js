@@ -6,9 +6,11 @@ import * as THREE from 'three';
 // pos and target in metres (x right, y up, z towards the back of the room; the glass wall is at z = -3.5).
 // fov is vertical, in degrees. drift scales the idle movement and the mouse parallax.
 export const SHOTS = {
-  wide:   { pos: [-2.75, 1.50, 3.72], target: [0.9, 1.12, -2.3], fov: 42, drift: 1.0 },
+  // the wide shot takes in the desk, the window, the shelf and the bookcase behind the armchair
+  wide:   { pos: [-2.95, 1.50, 3.76], target: [1.35, 1.12, -2.05], fov: 44, drift: 1.0 },
   desk:   { pos: [-2.25, 1.36, -0.25], target: [-1.25, 1.02, -2.5], fov: 37, drift: 0.55 },
   shelf:  { pos: [1.2, 1.42, -0.6], target: [4.5, 1.25, -1.5], fov: 38, drift: 0.6 },
+  case:   { pos: [0.95, 1.32, -0.35], target: [4.4, 1.05, 1.25], fov: 44, drift: 0.5 },
   narrow: { pos: [-1.55, 1.30, 1.3], target: [-1.3, 1.02, -2.5], fov: 50, drift: 0.5 },
 };
 

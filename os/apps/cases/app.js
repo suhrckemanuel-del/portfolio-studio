@@ -1,6 +1,7 @@
-// Case studies: a list of all projects and a reader for one of them.
-// Every word shown comes from content/projects.json and the project's Markdown file.
+// Case studies: a list of the case studies, and a reader for any piece of work with a text
+// (a case study, a memo, the transcript of a video). Every word shown comes from content/.
 import { markdown } from '../../lib/markdown.js';
+import { textOf, isWork, programOf } from '../../lib/pieces.js';
 
 const sheet = document.createElement('link');
 sheet.rel = 'stylesheet';
@@ -17,7 +18,9 @@ export default {
   icon: '<svg viewBox="0 0 24 24"><path d="M8.5 3.5h9a2 2 0 0 1 2 2V17"/><rect x="4.5" y="7" width="11.5" height="13.5" rx="2"/><path class="a" d="M7.5 11.2h5.5"/><path d="M7.5 14.2h5.5M7.5 17.2h3"/></svg>',
 
   open(win, content, os) {
-    const projects = content.projects || [];
+    const readable = (content.projects || []).filter(p => isWork(p) && textOf(p));   // what the reader can show
+    const cases = readable.filter(p => p.kind === 'case');                           // what the list shows
+    const projects = cases;
     const texts = new Map();            // project id -> promise of its Markdown text
     const root = el('div', 'cases');
     let shown = 0;
@@ -31,7 +34,7 @@ export default {
       return a;
     };
     const text = p => {
-      if (!texts.has(p.id)) texts.set(p.id, fetch(os.url(p.caseStudy)).then(r => { if (!r.ok) throw new Error(p.caseStudy + ' ' + r.status); return r.text(); }));
+      if (!texts.has(p.id)) texts.set(p.id, fetch(os.url(textOf(p))).then(r => { if (!r.ok) throw new Error(textOf(p) + ' ' + r.status); return r.text(); }));
       return texts.get(p.id);
     };
 
@@ -63,6 +66,8 @@ export default {
 
     function reader(p) {
       const view = el('div', 'cases-read');
+      // the column and the turn show the pieces of the same kind: case studies beside case studies
+      const projects = readable.filter(q => q.kind === p.kind);
 
       const side = el('nav', 'cases-side');
       side.setAttribute('aria-label', 'All case studies');
@@ -94,7 +99,7 @@ export default {
       }
 
       const actions = el('div', 'actions');
-      const demo = p.demo ? String(p.demo).split('/').filter(Boolean).pop() : '';
+      const demo = programOf(p.demo);
       if (demo && os.has(demo)) {
         const b = el('button', 'btn main', 'Open demo'); b.type = 'button';
         b.addEventListener('click', () => os.open(demo, p.id));
@@ -108,9 +113,20 @@ export default {
         actions.append(a);
       }
 
+      // a video: its own file plays here (never by itself), a video elsewhere opens in a new tab
+      const v = p.kind === 'video' ? p.video || {} : null;
+      if (v && v.url && /^https:/i.test(v.url)) { const a = el('a', 'btn main', 'Watch the video'); a.href = v.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; actions.prepend(a); }
+      let media = null;
+      if (v && v.file) {
+        media = el('figure', 'case-video');
+        const vid = el('video'); vid.controls = true; vid.preload = 'none'; vid.src = os.url(v.file);
+        if (v.poster) vid.poster = os.url(v.poster);
+        media.append(vid);
+      }
+
       const body = el('div', 'prose numbered');
       const mine = shown;
-      if (p.caseStudy) text(p).then(t => { if (mine === shown) body.append(markdown(t, os.url(p.caseStudy))); })
+      text(p).then(t => { if (mine === shown) body.append(markdown(t, os.url(textOf(p)))); })
         .catch(() => { if (mine === shown) body.append(el('p', 'quiet', 'The text of this case study could not be loaded.')); });
 
       const i = projects.indexOf(p), turn = el('nav', 'case-turn');
@@ -125,6 +141,8 @@ export default {
       inner.append(back, head);
       if (facts.children.length) inner.append(facts);
       if (actions.children.length) inner.append(actions);
+      if (media) inner.append(media);
+      if (v) inner.append(el('p', 'label case-transcript', 'Transcript'));
       inner.append(body);
       if (projects.length > 1) inner.append(turn);
       page.append(inner);
@@ -133,7 +151,7 @@ export default {
     }
 
     function show(id, byHand) {
-      const p = projects.find(x => x.id === id);
+      const p = readable.find(x => x.id === id);
       shown++;
       root.replaceChildren(p ? reader(p) : index());
       root.dataset.view = p ? 'case' : 'list';

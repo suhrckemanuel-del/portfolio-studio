@@ -5,3 +5,4 @@ blender/tmp/
 .env
 *.env
 content/cv/
+dist/

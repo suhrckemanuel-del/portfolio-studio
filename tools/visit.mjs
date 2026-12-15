@@ -1,8 +1,9 @@
 // Scripted visit for art review: takes the standard set of screenshots in one run.
 //   node tools/visit.mjs [--tag r3] [--width 1920 --height 1080] [--slot 2] [--uncapped]
-// Saves shots/<tag>-wide, -desk, -shelf, -card, -fly-mid, -fly-late, -fly-end (the case studies, opened on first arrival), -back,
-// then the inside of the desktop: -os-cases (the list), -os-case (one case), -os-about, -os-colophon,
-// and -os-from-card (a case opened with "Open case" on the shelf card).
+// Saves shots/<tag>-wide, -desk, -shelf, -card, -fly-mid, -fly-late, -fly-end (the site on arrival), -back,
+// then the inside of the site: -os-index (scrolled to the work list), -os-cases (the list), -os-case (one case), -os-about, -os-colophon,
+// and -os-from-card (a case opened with "Open case" on the shelf card), then -case (the bookcase), -case-card
+// (an object's card), -laptop (the teaching hub on arrival in the laptop). --drafts shows draft entries.
 // Prints frame rate, console errors, external hosts and how exactly the page met the
 // window at the end of the flight into the screen.
 import { chromium } from 'playwright';
@@ -37,7 +38,7 @@ const mode = () => page.evaluate(() => window.studio.mode);
 const fps = () => page.evaluate(() => new Promise(done => { let n = 0; const t0 = performance.now();
   const tick = t => { n++; t - t0 < 2500 ? requestAnimationFrame(tick) : done(Math.round(n / ((t - t0) / 1000))); }; requestAnimationFrame(tick); }));
 
-await page.goto(`http://127.0.0.1:${port}/?t=9`, { waitUntil: 'load' });
+await page.goto(`http://127.0.0.1:${port}/?t=9${process.argv.includes('--drafts') ? '&drafts' : ''}`, { waitUntil: 'load' });
 await page.waitForFunction(() => window.studio, null, { timeout: 30000 });
 await wait(2200);
 await shot('wide');
@@ -72,30 +73,32 @@ const fpsInside = await fps();
 
 // inside the desktop: the programs
 const os = page.frameLocator('#os-layer iframe');
-const windows = () => os.locator('.win').count();
-// the first arrival opens the case studies by itself (os/shell.js); only start it when it is not open yet
-if (!(await os.locator('.win').count())) await os.locator('#icons [data-app="cases"]').click();
+const windows = () => os.locator('#page:not([hidden])').count();   // 1 while a page is open over the index
+await os.locator('#work').scrollIntoViewIfNeeded();
+await os.locator('#rows .row').nth(1).hover();
+await wait(900);
+await shot('os-index');
+await os.locator('#bar-apps [data-app="cases"]').click();
 await wait(500);
 await shot('os-cases');
 await os.locator('.case-row').first().click();
 await wait(600);
 await shot('os-case');
-await page.keyboard.press('Escape');               // closes the window, stays inside
+await page.keyboard.press('Escape');               // closes the page, stays inside
 await wait(200);
 const afterFirstEscape = { mode: await mode(), windows: await windows() };
-await os.locator('#icons [data-app="about"]').click();
+await os.locator('#bar-apps [data-app="about"]').click();
 await wait(500);
 await shot('os-about');
 await os.locator('#bar-apps [data-app="colophon"]').click();
 await wait(500);
 await shot('os-colophon');
-await page.keyboard.press('Escape');
-await page.keyboard.press('Escape');
+await page.keyboard.press('Escape');               // one page at a time: one Escape back to the index
 await wait(200);
 const insideIdle = { mode: await mode(), windows: await windows() };
 
-await page.keyboard.press('Escape');               // no window open: leaves to the room
-await wait(2800);
+await page.keyboard.press('Escape');               // on the index: leaves to the room
+await wait(3800);
 await shot('back');
 const back = await mode();
 
@@ -117,11 +120,42 @@ if (await mode() === 'card') {
     address: await page.evaluate(() => document.querySelector('#os-layer iframe').contentWindow.location.hash) };
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
-  await wait(2800);
+  await wait(3800);
   fromCard.modeAfterTwoEscapes = await mode();
 }
 
-console.log(JSON.stringify({ viewport: `${width}x${height}`, fpsWide, fpsInside, afterFirstEscape, insideIdle, modeAfterEscape: back, arrival, fromCard,
+// the bookcase: its shot, one card, then the laptop
+await page.evaluate(() => { window.studio.director.go(window.studio.SHOTS.case, 0.4); });
+await wait(1200);
+await shot('case');
+const inCase = await page.evaluate(() => window.studio.bookcase.hits.length);
+let caseCard = 'nothing selectable in the bookcase';
+if (inCase) {
+  const at = await project('s => s.bookcase.hits[0].position');
+  await page.mouse.click(at[0], at[1]);
+  await wait(2200);
+  caseCard = await mode();
+  await shot('case-card');
+  await page.keyboard.press('Escape');
+  await wait(2000);
+}
+await page.evaluate(() => { window.studio.director.go(window.studio.SHOTS.desk, 0.4); });
+await wait(900);
+let laptop = 'no laptop';
+if (await page.evaluate(() => !!window.studio.laptop)) {
+  await page.evaluate(() => window.studio.flyIn(window.studio.laptop));
+  await page.waitForFunction(() => window.studio.mode === 'screen', null, { timeout: 8000 });
+  await wait(600);
+  await shot('laptop');
+  laptop = { arrival: await page.evaluate(() => window.studio.arrival),
+    address: await page.evaluate(() => document.querySelector('#hub-layer iframe').contentWindow.location.hash) };
+  await page.keyboard.press('Escape');               // closes the teaching page, as on the monitor
+  await page.keyboard.press('Escape');               // on the index: leaves to the room
+  await wait(3800);
+  laptop.modeAfterTwoEscapes = await mode();
+}
+
+console.log(JSON.stringify({ viewport: `${width}x${height}`, fpsWide, fpsInside, afterFirstEscape, insideIdle, modeAfterEscape: back, arrival, fromCard, inCase, caseCard, laptop,
   externalHosts: [...hosts], errors }, null, 2));
 await browser.close();
 server.kill();

@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Mockup B · Studio site</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Mockup B: Henry Heffernan's idea made modern. A site with a fixed side menu; pages swap in place, like
+   the screen of a computer, with a short decode on each heading. Dark, the colours of the room at dusk. */
+:root { --bg: #0b0e17; --panel: #111522; --ink: #f1ebe3; --dim: rgba(241, 235, 227, .58); --line: rgba(241, 235, 227, .12);
+  --warm: #ff9a4d; --cool: #7fb0ff; --sans: 'Instrument Sans', system-ui, sans-serif; --mono: 'IBM Plex Mono', ui-monospace, monospace; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: radial-gradient(120% 90% at 85% 0%, #1b2140 0%, var(--bg) 55%) fixed; color: var(--ink); font-family: var(--sans);
+  -webkit-font-smoothing: antialiased; display: grid; grid-template-columns: 300px 1fr; }
+
+aside { position: sticky; top: 0; height: 100vh; padding: 44px 36px; border-right: 1px solid var(--line); display: flex; flex-direction: column; }
+.me { margin: 0; font-size: 22px; font-weight: 500; letter-spacing: -.01em; }
+.focus { margin: 10px 0 0; font-size: 14px; line-height: 1.5; color: var(--dim); }
+.menu { margin: 56px 0 0; padding: 0; list-style: none; display: grid; gap: 2px; }
+.menu button { width: 100%; display: flex; align-items: center; gap: 14px; padding: 12px 0; background: none; border: 0; color: var(--dim);
+  font: 500 13px/1 var(--mono); letter-spacing: .06em; text-align: left; cursor: pointer; transition: color .2s; }
+.menu button::before { content: ''; width: 14px; height: 1px; background: currentColor; transition: width .35s cubic-bezier(.2,.75,.15,1), background .2s; }
+.menu button:hover { color: var(--ink); }
+.menu button.on { color: var(--ink); }
+.menu button.on::before { width: 30px; background: var(--warm); }
+.menu .n { margin-left: auto; color: var(--dim); font-weight: 400; }
+.status { margin-top: auto; font: 400 12px/1.7 var(--mono); color: var(--dim); }
+.status b { font-weight: 500; color: var(--ink); }
+.dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #5fd38d; margin-right: 8px; box-shadow: 0 0 0 4px rgba(95,211,141,.12); }
+
+main { padding: 44px clamp(32px, 5vw, 90px) 120px; min-width: 0; }
+.page { display: none; } .page.on { display: block; }
+.label { margin: 0; font: 500 12px/1 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--warm); }
+h1 { margin: 18px 0 0; font-weight: 500; font-size: clamp(40px, 5vw, 84px); line-height: 1.02; letter-spacing: -.03em; max-width: 14ch; }
+.lead { margin: 26px 0 0; max-width: 560px; font-size: 18px; line-height: 1.55; color: var(--dim); }
+
+/* home: name large, then a strip of numbers from the data, then the latest work */
+.strip { margin: 56px 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.strip div { padding: 22px 24px 22px 0; } .strip div + div { padding-left: 24px; border-left: 1px solid var(--line); }
+.strip b { display: block; font-size: 34px; font-weight: 500; letter-spacing: -.02em; }
+.strip span { font: 400 12px/1 var(--mono); color: var(--dim); }
+
+.grid { margin: 48px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+#latest { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.card { position: relative; padding: 24px 24px 22px; min-height: 220px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px;
+  display: flex; flex-direction: column; text-decoration: none; color: inherit; overflow: hidden;
+  opacity: 0; transform: translateY(14px); transition: opacity .6s ease, transform .6s cubic-bezier(.2,.75,.15,1), border-color .25s; }
+.card.in { opacity: 1; transform: none; }
+.card:hover { border-color: rgba(241,235,227,.32); }
+.card::after { content: ''; position: absolute; left: 0; top: 0; height: 2px; width: 100%; background: var(--c); transform: scaleX(.12); transform-origin: left;
+  transition: transform .5s cubic-bezier(.2,.75,.15,1); }
+.card:hover::after { transform: none; }
+.card .code { font: 500 12px/1 var(--mono); letter-spacing: .14em; color: var(--c); }
+.card h3 { margin: 16px 0 0; font-size: 24px; font-weight: 500; letter-spacing: -.015em; line-height: 1.15; }
+.card .meta { margin-top: 8px; font: 400 12px/1.4 var(--mono); color: var(--dim); }
+.card p { margin: 18px 0 0; font-size: 15px; line-height: 1.5; color: rgba(241,235,227,.78); }
+.card .open { margin-top: auto; padding-top: 20px; font: 500 12px/1 var(--mono); color: var(--dim); display: flex; align-items: center; gap: 10px; transition: color .2s, gap .3s; }
+.card .open::after { content: ''; width: 16px; height: 1px; background: currentColor; }
+.card:hover .open { color: var(--ink); gap: 16px; }
+
+.about { margin: 48px 0 0; display: grid; grid-template-columns: 1.2fr 1fr; gap: 50px; align-items: start; }
+.facts { margin: 0; border-top: 1px solid var(--line); }
+.facts div { display: grid; grid-template-columns: 120px 1fr; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.facts dt { font: 400 12px/1.5 var(--mono); color: var(--dim); } .facts dd { margin: 0; font-size: 15px; }
+.todo { padding: 18px 20px; border: 1px dashed rgba(241,235,227,.25); border-radius: 6px; font: 400 13px/1.6 var(--mono); color: var(--dim); }
+.tagm { position: fixed; right: 16px; top: 16px; z-index: 6; font: 500 11px/1 var(--mono); padding: 7px 10px; background: var(--ink); color: var(--bg); border-radius: 3px; }
+
+@media (max-width: 860px) {
+  body { grid-template-columns: 1fr; }
+  aside { position: static; height: auto; padding: 28px 24px 8px; border-right: 0; }
+  .menu { margin-top: 24px; display: flex; gap: 18px; } .menu .n, .status { display: none; } .menu button::before { display: none; }
+  main { padding: 24px 24px 90px; } .strip { grid-template-columns: 1fr; } .strip div + div { padding-left: 0; border-left: 0; border-top: 1px solid var(--line); }
+  .about { grid-template-columns: 1fr; } #latest { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } .card { opacity: 1; transform: none; } }
+</style>
+</head>
+<body>
+<aside>
+  <p class="me" id="me"></p>
+  <p class="focus" id="focus"></p>
+  <ul class="menu" id="menu"></ul>
+  <p class="status"><span id="clock"></span><br>Built with an AI agent.</p>
+</aside>
+<main>
+  <section class="page" data-page="home">
+    <p class="label">Portfolio</p>
+    <h1 class="decode" id="home-h"></h1>
+    <p class="lead" id="home-lead"></p>
+    <div class="strip" id="strip"></div>
+    <div class="grid" id="latest"></div>
+  </section>
+  <section class="page" data-page="work">
+    <p class="label">Work</p>
+    <h1 class="decode">Selected projects</h1>
+    <p class="lead">Each project has a case study: what the problem was, what was built, and what came of it.</p>
+    <div class="grid" id="all"></div>
+  </section>
+  <section class="page" data-page="about">
+    <p class="label">About</p>
+    <h1 class="decode" id="about-h"></h1>
+    <div class="about">
+      <dl class="facts" id="facts"></dl>
+      <p class="todo">Mockup: profile.json has no about text, CV or links yet. On the real site this column shows them once written, and stays out until then.</p>
+    </div>
+  </section>
+</main>
+<p class="tagm">Mockup B · Studio site</p>
+<script type="module">
+const $ = id => document.getElementById(id);
+const get = u => fetch(u).then(r => r.json());
+const [{ projects = [] }, profile] = await Promise.all([get('../content/projects.json'), get('../content/profile.json')]);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+$('me').textContent = profile.name || '';
+$('focus').textContent = (profile.focus || []).join(' · ');
+$('home-h').textContent = profile.name || '';
+$('home-lead').textContent = (profile.focus || []).join(', ') + '.';
+$('about-h').textContent = 'How I work';
+
+// numbers only from the data: projects, case studies, the years they span
+const years = projects.map(p => p.year).filter(Boolean);
+const span = years.length ? (Math.min(...years) === Math.max(...years) ? String(years[0]) : `${Math.min(...years)}–${Math.max(...years)}`) : '';
+for (const [v, k] of [[projects.length, 'Projects'], [projects.filter(p => p.caseStudy).length, 'Case studies'], [new Set(projects.flatMap(p => p.stack || [])).size, 'Tools used']])
+  { const d = el('div'); d.append(el('b', '', v), el('span', '', k)); $('strip').append(d); }
+
+const card = p => {
+  const slot = Number(p.object?.slot?.split('-')[1]) || 1;
+  const a = el('a', 'card'); a.href = '../os/index.html#cases/' + encodeURIComponent(p.id);
+  a.style.setProperty('--c', slot % 2 ? 'var(--warm)' : 'var(--cool)');
+  a.append(el('span', 'code', p.code || ''), el('h3', '', p.title), el('span', 'meta', [p.type, p.year].filter(Boolean).join(' · ')),
+    el('p', '', p.summary || ''), el('span', 'open', 'Read the case'));
+  return a;
+};
+$('latest').append(...projects.slice(0, 3).map(card));
+$('all').append(...projects.map(card));
+const facts = [['Focus', (profile.focus || []).join(', ')], ['Work', projects.map(p => p.type).filter((v, i, a) => v && a.indexOf(v) === i).join(', ')],
+  ['Tools', [...new Set(projects.flatMap(p => p.stack || []))].join(', ')]].filter(r => r[1]);
+$('facts').append(...facts.map(([k, v]) => { const d = el('div'); d.append(el('dt', '', k), el('dd', '', v)); return d; }));
+
+// menu and pages
+const pages = [['home', 'Home'], ['work', 'Work', projects.length], ['about', 'About']];
+$('menu').append(...pages.map(([id, name, n]) => { const li = el('li'), b = el('button'); b.dataset.go = id;
+  b.append(document.createTextNode(name)); if (n) b.append(el('span', 'n', String(n).padStart(2, '0'))); li.append(b); return li; }));
+const glyphs = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+function decode(h) {   // the heading settles from random letters, left to right, in about half a second
+  const final = h.dataset.text ??= h.textContent; let f = 0; const total = 18;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { h.textContent = final; return; }
+  const tick = () => { f++; const k = f / total * final.length;
+    h.textContent = [...final].map((c, i) => (i < k || c === ' ' ? c : glyphs[(Math.random() * glyphs.length) | 0])).join('');
+    if (f < total) requestAnimationFrame(tick); else h.textContent = final; };
+  tick();
+}
+function show(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.toggle('on', p.dataset.page === id));
+  document.querySelectorAll('.menu button').forEach(b => b.classList.toggle('on', b.dataset.go === id));
+  const page = document.querySelector(`.page[data-page="${id}"]`);
+  page.querySelectorAll('.decode').forEach(decode);
+  page.querySelectorAll('.card').forEach((c, i) => { c.classList.remove('in'); setTimeout(() => c.classList.add('in'), 120 + i * 70); });
+  history.replaceState(null, '', '#' + id); scrollTo(0, 0);
+}
+$('menu').addEventListener('click', e => { const b = e.target.closest('button'); if (b) show(b.dataset.go); });
+const clock = () => { $('clock').textContent = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) + ' · local time'; };
+clock(); setInterval(clock, 15000);
+await document.fonts.ready;
+show(pages.some(p => p[0] === location.hash.slice(1)) ? location.hash.slice(1) : 'home');
+</script>
+</body>
+</html>

@@ -1,142 +1,104 @@
 @charset "utf-8";
-/* The desktop shell. Blue is the ground, orange is the one accent, everything else is neutral.
+/* The site inside the monitor. Paper and ink, one warm accent, one cool one for every second project.
    Sizes follow the window (clamp, vw, vh), because the same page is seen at about 220 px wide across
    the room, at about 580 px from the desk and at full size inside.
-   Parts: tokens, wallpaper, bar, idle desktop, windows, and shared classes that programs may use. */
+   Parts: tokens, glow, bar, index (statement, work list, footer), the page layer, and shared classes
+   that programs may use. */
 :root {
-  --ink: #eef3ff;                          /* text on the blue ground */
-  --dim: rgba(238, 243, 255, 0.68);
-  --warm: #ff9a4d;                         /* the accent: the orange of the room */
-  --pane: #0b0e17;                         /* window ground, the tone of the shelf card in the room */
-  --text: #f3ece4;                         /* text in windows */
-  --text-dim: rgba(243, 236, 228, 0.6);
-  --line: rgba(243, 236, 228, 0.13);
-  --edge: rgba(243, 236, 228, 0.2);
+  --paper: #f3eee6;                        /* the ground */
+  --ink: #17140f;                          /* text */
+  --dim: #6e665b;                          /* quiet text */
+  --warm: #d9561a;                         /* the accent: the orange of the room, deep enough for paper */
+  --cool: #2c4fc4;                         /* the second colour, for every second project, as on the shelf */
+  --pane: var(--paper);                    /* names the programs use */
+  --text: var(--ink);
+  --text-dim: rgba(23, 20, 15, 0.6);
+  --line: rgba(23, 20, 15, 0.14);
+  --edge: rgba(23, 20, 15, 0.24);
   --sans: 'Instrument Sans', 'Segoe UI', system-ui, sans-serif;
   --mono: 'IBM Plex Mono', ui-monospace, Consolas, monospace;
-  --bar: clamp(34px, 4.4vh, 46px);         /* height of the bar at the top */
-  --base: 64px;                            /* strip at the bottom that full size windows leave free:
-                                              the room's "Back to the room" button sits in its right corner */
-  --cell: clamp(58px, 8.6vh, 90px);        /* height of the row of program icons */
+  --bar: clamp(52px, 7vh, 72px);           /* height of the bar at the top */
+  --base: 64px;                            /* the room's "Back to the room" button sits in the bottom right corner:
+                                              nothing fixed goes there */
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; overflow: hidden; background: #0a1a44; color: var(--ink); font-family: var(--sans);
-  -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; }
+html { background: var(--paper); scroll-behavior: smooth; scrollbar-width: thin; scrollbar-color: rgba(23, 20, 15, 0.25) transparent; }
+body { margin: 0; color: var(--ink); font-family: var(--sans); -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; }
+html[data-windows="1"], html[data-windows="1"] body { overflow: hidden; }
 button { font: inherit; color: inherit; }
+a { color: inherit; }
 :focus-visible { outline: 2px solid var(--warm); outline-offset: 2px; }
 
-/* icons: one family, drawn as lines on a 24 unit grid, one part in the accent colour */
-.glyph svg, .icon-tile svg, .win-glyph svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor;
-  stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-svg .a { stroke: var(--warm); }
-svg .a.dot { fill: var(--warm); stroke: none; }
+/* ---------------------------------------------------------------- glow
+   A soft warm light behind the statement. Plain gradient, no blur. shell.js moves it only while the
+   visitor is inside; seen from the room it rests. */
+#glow { position: fixed; left: 0; top: 0; z-index: 0; width: 70vmin; height: 70vmin; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(217, 86, 26, 0.16) 0%, rgba(217, 86, 26, 0.06) 45%, rgba(217, 86, 26, 0) 100%); }
+html[data-windows="1"] #glow { visibility: hidden; }
 
-/* ---------------------------------------------------------------- wallpaper
-   Keep its overall colour close to the blue the screen throws into the room (screen_color in
-   blender/build_room.py). Plain gradients and four thin rings: nothing here moves or blurs. */
-#wall { position: fixed; inset: 0; overflow: hidden;
-  background:
-    radial-gradient(120% 90% at 78% 112%, rgba(255, 150, 80, 0.32) 0%, rgba(255, 150, 80, 0) 46%),
-    radial-gradient(90% 120% at 12% -10%, #3f7dff 0%, rgba(63, 125, 255, 0) 60%),
-    linear-gradient(160deg, #1b46b8 0%, #12307f 46%, #0a1a4c 100%); }
-#wall i { position: absolute; left: calc(78% - var(--r)); top: calc(112% - var(--r)); width: calc(2 * var(--r)); height: calc(2 * var(--r));
-  border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.075); }
-#wall i:nth-child(1) { --r: 30vmax; border-color: rgba(255, 190, 140, 0.16); }
-#wall i:nth-child(2) { --r: 48vmax; border-color: rgba(255, 255, 255, 0.10); }
-#wall i:nth-child(3) { --r: 68vmax; }
-#wall i:nth-child(4) { --r: 90vmax; border-color: rgba(255, 255, 255, 0.05); }
+/* ---------------------------------------------------------------- bar: the name and the pages */
+#bar { position: fixed; z-index: 30; left: 0; right: 0; top: 0; height: var(--bar); display: flex; align-items: center; justify-content: space-between;
+  gap: 20px; padding: 0 clamp(16px, 2.6vw, 44px); background: rgba(243, 238, 230, 0.92); }
+html[data-windows="1"] #bar { border-bottom: 1px solid var(--line); }
+#bar-name { min-width: 0; font: 500 clamp(13px, 1.6vh, 15px)/1 var(--sans); text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#bar-apps { display: flex; gap: 2px; padding: 4px; border: 1px solid var(--line); border-radius: 999px; background: rgba(243, 238, 230, 0.9); }
+html:not(.ready) #bar-apps { visibility: hidden; }
+.pill { font: 500 clamp(11px, 1.35vh, 12px)/1 var(--mono); text-decoration: none; padding: 9px 14px; border-radius: 999px; color: var(--dim);
+  white-space: nowrap; transition: background 0.2s, color 0.2s; }
+.pill:hover, .pill.on { background: var(--ink); color: var(--paper); }
 
-/* ---------------------------------------------------------------- bar */
-#bar { position: fixed; z-index: 40; left: 0; right: 0; top: 0; height: var(--bar); display: flex; align-items: center;
-  gap: clamp(8px, 1.3vw, 22px); padding: 0 clamp(12px, 1.5vw, 24px);
-  font: 500 clamp(11px, 1.45vh, 13px)/1 var(--mono); background: rgba(5, 12, 38, 0.5); border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
-#bar-name { flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#bar-apps { flex: 1 1 auto; min-width: 0; display: flex; gap: 2px; }
-/* the programs are offered in one place at a time: on the desk while it is clear, in the bar once a window covers it */
-html[data-windows="0"] #bar-apps { visibility: hidden; }
-.bar-app { position: relative; display: inline-flex; align-items: center; gap: 8px; height: calc(var(--bar) - 10px); padding: 0 10px;
-  font-weight: 400; color: var(--dim); background: none; border: 0; border-radius: 6px; cursor: pointer; white-space: nowrap; }
-.bar-app .glyph { width: 15px; height: 15px; flex: none; }
-.bar-app:hover { color: var(--ink); background: rgba(255, 255, 255, 0.08); }
-.bar-app.open { color: var(--ink); }
-.bar-app.open::after { content: ''; position: absolute; left: 10px; right: 10px; bottom: -5px; height: 2px; background: var(--warm); opacity: 0.45; }
-.bar-app.front::after { opacity: 1; }
-#bar-date { color: var(--dim); white-space: nowrap; }
-#bar-time { font-variant-numeric: tabular-nums; }
+/* ---------------------------------------------------------------- index */
+#home { position: relative; z-index: 1; width: min(1180px, calc(100% - 64px)); margin: 0 auto; }
+.hero { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; padding: calc(var(--bar) + 40px) 0 80px; }
+.kicker { margin: 0 0 clamp(20px, 3.4vh, 34px); font: 500 12px/1 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
+#statement { margin: 0; font-weight: 500; font-size: clamp(40px, 5vw, 88px); line-height: 1.04; letter-spacing: -0.03em; }
+#statement .ln { display: block; }
+#statement .ln:nth-child(2) { padding-left: 0.9em; }
+#statement .ln:nth-child(3) { padding-left: 0.3em; }
+#statement em { font-style: normal; color: var(--warm); }
+.sub { margin: clamp(24px, 4vh, 40px) 0 0; max-width: 520px; font-size: clamp(16px, 1.9vh, 18px); line-height: 1.5; color: var(--dim); }
 
-/* ---------------------------------------------------------------- idle desktop
-   The clock is the element that reads at 220 px wide. */
-#desk { position: fixed; left: 0; right: 0; top: var(--bar); bottom: 0; display: grid; place-content: center; justify-items: center;
-  gap: clamp(26px, 6.4vh, 76px); padding-bottom: 3vh; text-align: center; transition: scale 0.45s ease; }
-/* with a window open the desk is cleared, so nothing shows half covered behind it. The bar still starts every program. */
-html[data-windows]:not([data-windows="0"]) #desk { visibility: hidden; }
-#clock { font-size: min(22vh, 26vw); line-height: 0.9; font-weight: 400; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
-#date { margin-top: clamp(10px, 2.6vh, 30px); font: 400 clamp(12px, 2vh, 21px)/1.2 var(--mono); color: var(--dim); }
-#name { margin-top: clamp(18px, 4.6vh, 52px); font-size: clamp(19px, 3.5vh, 38px); line-height: 1.15; font-weight: 500; letter-spacing: -0.005em; }
-#focus { margin-top: clamp(6px, 1.1vh, 12px); font-size: clamp(12px, 1.75vh, 18px); line-height: 1.3; color: var(--dim); }
-/* the program icons: one ruled row, like a line of a spec sheet. One cell per registered program. */
-#icons { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, clamp(112px, 14.5vw, 250px)); max-width: 94vw; height: var(--cell);
-  overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.22); border-radius: clamp(10px, 1.5vh, 16px); background: rgba(5, 14, 46, 0.34); }
-html:not(.ready) #icons { visibility: hidden; }
-.icon { display: flex; align-items: center; justify-content: center; gap: clamp(9px, 1vw, 16px); min-width: 0; padding: 0 clamp(8px, 1.2vw, 22px);
-  background: none; border: 0; border-left: 1px solid rgba(255, 255, 255, 0.16); cursor: pointer; transition: background 0.15s; }
-.icon:first-child { border-left: 0; }
-.icon:hover { background: rgba(255, 255, 255, 0.09); }
-.icon:focus-visible { outline-offset: -4px; border-radius: clamp(10px, 1.5vh, 16px); }
-.icon-tile { flex: none; width: clamp(20px, 3.1vh, 32px); height: clamp(20px, 3.1vh, 32px); }
-/* the next step under the program icons: links as plain .btn pills, filled from profile.json, hidden when empty */
-#next { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: calc(-1 * clamp(10px, 3vh, 40px)); }
-#next:empty { display: none; }
-.icon-title { min-width: 0; font-size: clamp(13px, 1.75vh, 18px); line-height: 1.2; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.work { padding: 90px 0; border-top: 1px solid var(--line); }
+.head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 30px; }
+.head h2 { margin: 0; font: 500 13px/1 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; }
+.head span { font: 400 13px/1 var(--mono); color: var(--dim); }
+#rows { list-style: none; margin: 0; padding: 0; }
+/* one row per project. Hover or focus opens the row to show its summary */
+.row { position: relative; display: grid; grid-template-columns: 70px minmax(0, 1fr) 220px 70px; column-gap: 20px; align-items: baseline;
+  padding: 26px 0; border-bottom: 1px solid var(--line); text-decoration: none; }
+.row::before { content: ''; position: absolute; left: -24px; right: -24px; top: 0; bottom: 0; background: rgba(23, 20, 15, 0.04); opacity: 0; transition: opacity 0.25s; }
+.row:hover::before, .row:focus-visible::before { opacity: 1; }
+.row:focus-visible { outline-offset: 4px; }
+.row .code { font: 500 12px/1 var(--mono); letter-spacing: 0.14em; }
+.row.warm .code { color: var(--warm); } .row.cool .code { color: var(--cool); }
+.row .title { font-size: clamp(24px, 2.6vw, 40px); letter-spacing: -0.02em; line-height: 1.1; transition: transform 0.35s cubic-bezier(0.2, 0.75, 0.15, 1); }
+a.row:hover .title, a.row:focus-visible .title { transform: translateX(10px); }
+.row .type, .row .year { font: 400 13px/1.3 var(--mono); color: var(--dim); }
+.row .year { text-align: right; }
+.more { grid-column: 2 / 4; display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.4s cubic-bezier(0.2, 0.75, 0.15, 1); }
+.more-in { overflow: hidden; display: block; }
+.row:hover .more, .row:focus-visible .more { grid-template-rows: 1fr; }
+.more-text { display: block; margin: 14px 0 0; max-width: 640px; font-size: 17px; line-height: 1.5; color: #3d372f; }
+.more-meta { display: block; margin-top: 10px; font: 400 12px/1.4 var(--mono); color: var(--dim); }
+a.row .more-meta::after { content: '  ·  Read the case'; color: var(--ink); }
 
-/* ---------------------------------------------------------------- windows */
-#windows { position: fixed; inset: 0; z-index: 10; pointer-events: none; }
-.win { position: absolute; pointer-events: auto; display: flex; flex-direction: column; outline: none; overflow: hidden;
-  width: clamp(320px, 46vw, 780px); height: clamp(300px, 72vh, 800px); max-width: 100%; max-height: calc(100% - var(--bar));
-  background: var(--pane); color: var(--text); border: 1px solid var(--edge); border-radius: 10px;
-  box-shadow: 0 30px 80px rgba(2, 6, 26, 0.5), 0 6px 18px rgba(2, 6, 26, 0.28); }
-.win[data-size="wide"] { width: clamp(320px, 74vw, 1320px); height: clamp(300px, 80vh, 900px); }
-/* a regular window is as high as its page, up to a limit. Then the page scrolls. */
-.win[data-size="regular"] { height: auto; min-height: 200px; max-height: min(clamp(300px, 80vh, 900px), 100% - var(--bar)); }
-.win[data-size="regular"] .win-body { overflow: auto; scrollbar-width: thin; scrollbar-color: rgba(243, 236, 228, 0.22) transparent; }
-.win[data-size="regular"] .sheet { height: auto; overflow: visible; }
-.win.max, .win.max[data-size] { left: 0 !important; top: var(--bar) !important; width: 100%; height: calc(100% - var(--bar) - var(--base)); max-height: none;
-  border-width: 0 0 1px; border-radius: 0; }
-.win.arrive { animation: win-in 0.2s cubic-bezier(0.2, 0.7, 0.2, 1); }
-@keyframes win-in { from { opacity: 0; transform: translateY(8px); } }
-.win-bar { flex: none; display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 8px 0 16px; border-bottom: 1px solid var(--line);
-  user-select: none; -webkit-user-select: none; touch-action: none; }
-.win-glyph { width: 16px; height: 16px; flex: none; }
-.win-title { margin: 0; font-size: 14px; font-weight: 500; white-space: nowrap; }
-.win-sub { min-width: 0; font-size: 14px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.win-sub:not(:empty)::before { content: '/'; margin-right: 10px; color: rgba(243, 236, 228, 0.3); }
-.win-space { flex: 1; }
-.win-btn { flex: none; padding: 9px 10px; font: 400 12px/1 var(--mono); color: var(--text-dim); background: none; border: 0; border-radius: 6px; cursor: pointer; white-space: nowrap; }
-.win-btn:hover { color: var(--text); background: rgba(243, 236, 228, 0.08); }
-.win-btn kbd { display: none; margin-left: 6px; font: inherit; color: rgba(243, 236, 228, 0.6); }
-.win.top .win-btn kbd { display: inline; }
-@media (hover: none) { .win.top .win-btn kbd { display: none; } }   /* no Escape key on touch screens */
-.win:not(.top) .win-title, .win:not(.top) .win-glyph { color: var(--text-dim); }
-.win.moving { cursor: grabbing; }
-.win-body { flex: 1; min-height: 0; position: relative; }
+#foot { padding: 50px 0 90px; border-top: 1px solid var(--line); display: flex; gap: 28px; font: 400 12px/1 var(--mono); color: var(--dim); }
 
-/* small windows of the browser: every program is full size, nothing to move */
-@media (max-width: 760px), (max-height: 520px) {
-  .win, .win[data-size] { left: 0 !important; top: var(--bar) !important; width: 100%; height: calc(100% - var(--bar) - var(--base)); max-height: none;
-    border-width: 0 0 1px; border-radius: 0; }
-  .win-btn[data-act="max"] { display: none; }
-}
+/* ---------------------------------------------------------------- the page layer: one program at a time */
+#page { position: fixed; z-index: 20; left: 0; right: 0; top: var(--bar); bottom: 0; background: var(--paper); color: var(--text); }
+#page[hidden] { display: none; }
+#page.arrive { animation: page-in 0.25s cubic-bezier(0.2, 0.7, 0.2, 1); }
+@keyframes page-in { from { opacity: 0; transform: translateY(8px); } }
+.page-body { height: 100%; position: relative; }
+
 @media (max-width: 760px) {
-  /* the window runs to the bottom edge and its text scrolls under the room's "Back to the room" pill */
-  .win, .win[data-size], .win.max[data-size] { height: calc(100% - var(--bar)); }
-  /* html[data-inside] lifts these above the base .sheet-in rule further down, so the last lines scroll clear of the pill */
-  html[data-inside="true"] .sheet-in, html[data-inside="true"] .cases .cases-index { padding-bottom: calc(var(--base) + 16px); }
-  .icon { flex-direction: column; gap: 6px; }
-  #bar-date, .bar-app [data-title] { display: none; }
-  .bar-app { padding: 0 8px; }
-  .bar-app.open::after { left: 8px; right: 8px; }
+  #home { width: calc(100% - 40px); }
+  .row { grid-template-columns: 48px minmax(0, 1fr); } .row .type, .row .year { display: none; } .more { grid-column: 2; }
+  #statement .ln:nth-child(n) { padding-left: 0; }
+  #bar-name { display: none; } #bar { justify-content: center; }
+  .pill { padding: 9px 11px; }
 }
-@media (prefers-reduced-motion: reduce) { .win.arrive { animation: none; } #desk { transition: none; } }
+@media (prefers-reduced-motion: reduce) { *, *::before { transition: none !important; } #page.arrive { animation: none; } html { scroll-behavior: auto; } }
 
 /* ---------------------------------------------------------------- shared classes for programs
    .sheet       a scrolling page inside a window (put .sheet-in inside it)
@@ -146,11 +108,11 @@ html:not(.ready) #icons { visibility: hidden; }
    .rows        a numbered list with large lines
    .actions     a row of .btn (add .main to the one that matters)
    .prose       running text, as made by os/lib/markdown.js (add .numbered to number the sections) */
-.sheet { height: 100%; overflow: auto; container: sheet / inline-size; scrollbar-width: thin; scrollbar-color: rgba(243, 236, 228, 0.22) transparent; }
+.sheet { height: 100%; overflow: auto; container: sheet / inline-size; scrollbar-width: thin; scrollbar-color: rgba(23, 20, 15, 0.22) transparent; }
 .sheet-in { max-width: 940px; margin: 0 auto; padding: clamp(24px, 5.5cqw, 60px) clamp(20px, 6cqw, 68px) clamp(40px, 6cqw, 64px); }
 .label { margin: 0; font: 400 12px/1.3 var(--mono); letter-spacing: 0.04em; color: var(--text-dim); }
 .sheet h1 { margin: 14px 0 0; font-size: clamp(28px, 5.6cqw, 50px); line-height: 1.06; font-weight: 500; letter-spacing: -0.018em; outline: none; }
-.lead { max-width: 60ch; margin: 18px 0 0; font-size: clamp(16px, 2.4cqw, 20px); line-height: 1.5; color: rgba(243, 236, 228, 0.84); }
+.lead { max-width: 60ch; margin: 18px 0 0; font-size: clamp(16px, 2.4cqw, 20px); line-height: 1.5; color: rgba(23, 20, 15, 0.84); }
 .quiet { color: var(--text-dim); }
 
 .facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 32px 0 0; border-top: 1px solid var(--line); }
@@ -167,24 +129,12 @@ html:not(.ready) #icons { visibility: hidden; }
 .actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 28px 0 0; }
 .btn { display: inline-flex; align-items: center; gap: 10px; padding: 11px 16px; font: 500 13px/1 var(--mono); color: var(--text); text-decoration: none;
   background: none; border: 1px solid var(--edge); border-radius: 999px; cursor: pointer; transition: background 0.15s, border-color 0.15s; }
-.btn:hover { border-color: rgba(243, 236, 228, 0.5); background: rgba(243, 236, 228, 0.06); }
-.btn.main { border-color: rgba(255, 154, 77, 0.6); }
+.btn:hover { border-color: rgba(23, 20, 15, 0.5); background: rgba(23, 20, 15, 0.06); }
+.btn.main { border-color: rgba(217, 86, 26, 0.6); }
 .btn.main::after { content: ''; width: 16px; height: 1px; background: var(--warm); }
-.btn.main:hover { background: rgba(255, 154, 77, 0.14); border-color: var(--warm); }
+.btn.main:hover { background: rgba(217, 86, 26, 0.14); border-color: var(--warm); }
 
-/* a row of the case index (os/apps/cases): the title, then the summary in the muted meta style (the role is in the case header) */
-.case-main { display: grid; gap: 6px; padding: 16px 0; min-width: 0; }
-.case-meta { max-width: 70ch; font-size: 15px; line-height: 1.4; color: var(--text-dim); overflow: hidden;
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-.cases .case-rows li { flex: 1 0 auto; max-height: 104px; }
-@container cases (max-width: 620px) {
-  .cases .case-rows li { max-height: none; }      /* narrow rows wrap to three or four lines: no cap */
-  .case-main { padding-bottom: 0; }
-  .case-meta { font-size: 14px; }
-  .cases .case-type { padding-bottom: 16px; }
-}
-
-.prose { margin: 40px 0 0; font-size: 16px; line-height: 1.65; color: rgba(243, 236, 228, 0.86); counter-reset: section; }
+.prose { margin: 40px 0 0; font-size: 16px; line-height: 1.65; color: rgba(23, 20, 15, 0.86); counter-reset: section; }
 .prose > * { margin: 0 0 1em; }
 .prose > :last-child { margin-bottom: 0; }
 .prose h1 { margin: 0 0 0.5em; color: var(--text); }
@@ -198,8 +148,8 @@ html:not(.ready) #icons { visibility: hidden; }
 .prose a { color: var(--text); text-decoration: underline; text-decoration-color: var(--warm); text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .prose a:hover { text-decoration-thickness: 2px; }
 .prose strong { font-weight: 600; color: var(--text); }
-.prose code { padding: 0.12em 0.4em; font: 0.86em var(--mono); background: rgba(243, 236, 228, 0.08); border-radius: 4px; }
-.prose pre { padding: 14px 16px; overflow: auto; font: 13px/1.55 var(--mono); background: #070910; border: 1px solid var(--line); border-radius: 6px; }
+.prose code { padding: 0.12em 0.4em; font: 0.86em var(--mono); background: rgba(23, 20, 15, 0.08); border-radius: 4px; }
+.prose pre { padding: 14px 16px; overflow: auto; font: 13px/1.55 var(--mono); background: rgba(23, 20, 15, 0.04); border: 1px solid var(--line); border-radius: 6px; }
 .prose pre code { padding: 0; font: inherit; background: none; }
 .prose ul, .prose ol { max-width: 68ch; padding-left: 1.4em; }
 .prose li { margin: 0.35em 0; }
@@ -228,6 +178,3 @@ html:not(.ready) #icons { visibility: hidden; }
 
 .about-sec { margin: 44px 0 0; }
 .about-sec > h2 { font-weight: 400; }
-.about-focus { margin: 12px 0 0; font-size: 15px; line-height: 1.4; }
-/* experience and education: one row each, the dates as the label */
-.about-sec .facts { grid-template-columns: minmax(0, 1fr); margin-top: 14px; }

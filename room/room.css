@@ -10,13 +10,17 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: #07080d; overflow: hidden; color: var(--ink); font-family: var(--sans); }
 
-/* the page inside the monitor sits behind the canvas and shows through the screen */
-#os-layer { position: fixed !important; inset: 0; z-index: 0; visibility: hidden; background: #000; }
-body.ready #os-layer { visibility: visible; }
-#os-layer iframe { border: 0; background: #000; display: block; }
+/* the pages inside the monitor and the laptop sit behind the canvas and show through their screens.
+   The laptop's layer lies over the monitor's and is clear, so both show where their screens are. */
+#os-layer, #hub-layer { position: fixed !important; inset: 0; z-index: 0; visibility: hidden; background: #000; }
+/* it lies over the monitor's page: only its own iframe takes the pointer, and only when the camera is inside (screen.js) */
+#hub-layer, #hub-layer > div, #hub-layer > div > div { background: transparent; pointer-events: none; }
+body.ready #os-layer, body.ready #hub-layer { visibility: visible; }
+#os-layer iframe, #hub-layer iframe { border: 0; background: #000; display: block; }
 /* camera has arrived: no 3D transform at all, the page is simply the window */
-#os-layer.inside > div, #os-layer.inside > div > div { transform: none !important; width: 100% !important; height: 100% !important; }
-#os-layer.inside iframe { transform: none !important; position: fixed !important; inset: 0; width: 100% !important; height: 100% !important; }
+#os-layer.inside > div, #os-layer.inside > div > div,
+#hub-layer.inside > div, #hub-layer.inside > div > div { transform: none !important; width: 100% !important; height: 100% !important; }
+#os-layer.inside iframe, #hub-layer.inside iframe { transform: none !important; position: fixed !important; inset: 0; width: 100% !important; height: 100% !important; }
 
 #room { position: fixed; inset: 0; z-index: 1; width: 100%; height: 100%; display: block; outline: none; }
 /* the room fades in from this veil. The canvas itself stays opaque, or the page behind it would show through */
@@ -48,6 +52,31 @@ body[data-mode="card"] #hint { visibility: hidden; }
 #credit { position: absolute; left: clamp(20px, 2.6vw, 44px); bottom: clamp(14px, 2vw, 30px); margin: 0; font: 400 12px/1 var(--mono); color: rgba(243, 236, 228, 0.92);
   text-shadow: 0 1px 8px rgba(0, 0, 0, 0.55); }
 
+/* name tags under the shelf (room/labels.js). Placed each frame with a transform; the anchor is the
+   tag's top centre. No backdrop-filter: there can be seven of them on screen. */
+#tags { position: absolute; inset: 0; visibility: hidden; }
+#tags.ready { visibility: visible; }
+.tag { position: absolute; left: 0; top: 0; margin: 0; opacity: 0; will-change: transform; }
+button.tag { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; translate: -50% 0;
+  padding: 8px 11px 9px; border: 1px solid var(--line); border-top: 1px solid currentColor; border-radius: 2px;
+  background: rgba(9, 11, 18, 0.7); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28); color: var(--warm);
+  font: inherit; text-align: left; cursor: pointer; pointer-events: auto; transition: background 0.2s, border-color 0.2s; }
+button.tag.cool { color: var(--cool); }
+button.tag:hover, button.tag.on { background: rgba(9, 11, 18, 0.86); border-color: rgba(243, 236, 228, 0.42); border-top-color: currentColor; }
+button.tag:focus-visible { outline: 1px solid var(--ink); outline-offset: 2px; }
+.tag-code { font: 500 12px/1 var(--mono); letter-spacing: 0.14em; }
+.tag-title { font: 500 14px/1.25 var(--sans); color: var(--ink); }
+/* above the shelf in the wide shot: how many projects it holds */
+.shelf-count { translate: -50% calc(-100% - 10px); padding: 7px 10px; font: 400 12px/1 var(--mono); letter-spacing: 0.02em; color: var(--ink);
+  white-space: nowrap; background: rgba(9, 11, 18, 0.62); border: 1px solid var(--line); border-top: 1px solid var(--warm); border-radius: 2px;
+  pointer-events: none; }
+.shelf-count::after { content: ''; position: absolute; left: 50%; top: 100%; width: 1px; height: 10px; background: rgba(243, 236, 228, 0.42); }
+body[data-mode="flying"] .tag, body[data-mode="screen"] .tag { pointer-events: none; }
+@media (max-width: 1500px) {
+  button.tag { gap: 4px; padding: 6px 9px 7px; }
+  .tag-title { font-size: 13px; }
+}
+
 /* shelf card: a spec sheet */
 #card { position: fixed; z-index: 7; right: clamp(20px, 6vw, 110px); top: 50%; width: min(400px, calc(100vw - 40px));
   transform: translateY(-46%); opacity: 0; transition: opacity 0.45s ease 0.25s, transform 0.6s cubic-bezier(.2, .7, .2, 1) 0.25s;
@@ -74,7 +103,9 @@ body[data-mode="card"] #hint { visibility: hidden; }
 
 #leave { position: fixed; z-index: 7; right: 16px; bottom: 16px; cursor: pointer; opacity: 0.9; }
 #leave:hover { opacity: 1; }
-#leave span { margin-left: 8px; color: rgba(243, 236, 228, 0.62); }
+/* the site inside is light paper: there the button needs a solid dark ground to read */
+body[data-mode="screen"] #leave { background: rgba(23, 20, 15, 0.88); border-color: rgba(23, 20, 15, 0.88); opacity: 0.9; }
+#leave span { margin-left: 8px; color: var(--dim); }
 #leave[hidden] { display: none; }
 
 @media (max-width: 700px) {
