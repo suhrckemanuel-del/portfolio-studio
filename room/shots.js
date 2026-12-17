@@ -6,9 +6,11 @@ import * as THREE from 'three';
 // pos and target in metres (x right, y up, z towards the back of the room; the glass wall is at z = -3.5).
 // fov is vertical, in degrees. drift scales the idle movement and the mouse parallax.
 export const SHOTS = {
-  wide:   { pos: [-2.75, 1.50, 3.72], target: [0.9, 1.12, -2.3], fov: 42, drift: 1.0 },
+  // the wide shot takes in the desk, the window, the shelf and the bookcase behind the armchair
+  wide:   { pos: [-2.95, 1.50, 3.76], target: [1.35, 1.12, -2.05], fov: 44, drift: 1.0 },
   desk:   { pos: [-2.25, 1.36, -0.25], target: [-1.25, 1.02, -2.5], fov: 37, drift: 0.55 },
   shelf:  { pos: [1.2, 1.42, -0.6], target: [4.5, 1.25, -1.5], fov: 38, drift: 0.6 },
+  case:   { pos: [0.95, 1.32, -0.35], target: [4.4, 1.05, 1.25], fov: 44, drift: 0.5 },
   narrow: { pos: [-1.55, 1.30, 1.3], target: [-1.3, 1.02, -2.5], fov: 50, drift: 0.5 },
 };
 
@@ -41,6 +43,7 @@ export class Director {
     this.from = null; this.to = null; this.k = 1; this.dur = 1; this.fn = ease.inOut; this.done = null;
     this.mouse = new THREE.Vector2(); this.smooth = new THREE.Vector2();
     this.opening = true;            // slow push-in on the first shot
+    this.calm = false;              // reduced motion: no drift, no parallax, no push-in (set by main.js)
     this.progress = 1;
   }
   jump(shot) { this.cur = toPose(shot); this.to = null; this.k = 1; }
@@ -70,11 +73,11 @@ export class Director {
     const fwd = new THREE.Vector3().subVectors(c.target, c.pos).normalize();
     const right = new THREE.Vector3().crossVectors(fwd, cam.up).normalize();
     const up = new THREE.Vector3().crossVectors(right, fwd);
-    const amp = c.drift * c.free;
+    const amp = this.calm ? 0 : c.drift * c.free;
     const dx = Math.sin(t * 0.115) * 0.10 + Math.sin(t * 0.047 + 2.0) * 0.05 + this.smooth.x * 0.20;
     const dy = Math.sin(t * 0.083 + 1.3) * 0.030 - this.smooth.y * 0.08;
     let dz = Math.sin(t * 0.06 + 0.5) * 0.06;
-    if (this.opening) dz -= (1 - ease.out(Math.min(1, t / 11))) * 0.75;
+    if (this.opening && !this.calm) dz -= (1 - ease.out(Math.min(1, t / 11))) * 0.75;
     cam.position.copy(c.pos).addScaledVector(right, dx * amp).addScaledVector(up, dy * amp).addScaledVector(fwd, dz * amp);
     cam.up.set(0, 1, 0);
     cam.lookAt(new THREE.Vector3().copy(c.target).addScaledVector(right, dx * amp * 0.22).addScaledVector(up, dy * amp * 0.2));

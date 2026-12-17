@@ -1,9 +1,19 @@
 {
-  "_note": "Facts about the owner. Only confirmed facts go here. Empty strings mean not yet provided: leave them out of the site, never invent a value.",
+  "_note": "Facts about the owner. Only confirmed facts go here, taken from the CV spec and the evidence ledger (the ledger wins where they disagree). Empty strings mean not yet provided: leave them out of the site, never invent a value. A 'cv' field (path to a PDF) is read by the About window, the desktop home and the plain page when present; it is left out until a web-safe CV exists.",
   "name": "Manuel Suhrcke",
-  "headline": "",
-  "about": "",
-  "focus": ["AI strategy", "Founder's associate", "Venture and private equity"],
-  "cv": "",
-  "links": []
+  "headline": "Economics student at Erasmus University Rotterdam. Head of AI at 180 Degrees Consulting, a student consultancy, and founder's associate intern at a Hamburg property-tech startup.",
+  "about": "I study International Economics and Business Economics at Erasmus University Rotterdam. At a property-tech startup in Hamburg I lead a five-person student team that builds AI automations, and I am now working on how the startup sells to property managers. At 180 Degrees Consulting Delft & Rotterdam I built the system that runs the branch's client outreach. In summer 2026 I interned on the depositary team of a fund administrator in Luxembourg. With a tokenised solar bond I won the STOKR challenge at the LHoFT Best Case Study Competition 2026.",
+  "focus": ["Go-to-market", "AI strategy", "Venture and private equity"],
+  "experience": [
+    { "role": "Head of AI", "org": "180 Degrees Consulting Delft & Rotterdam", "dates": "Jun 2026 to present" },
+    { "role": "Founder's associate intern", "org": "a property-tech startup in Hamburg", "dates": "Sep 2026 to present" },
+    { "role": "Depositary intern", "org": "a fund administrator in Luxembourg", "dates": "Jul to Aug 2026" }
+  ],
+  "education": [
+    { "role": "BSc International Economics and Business Economics", "org": "Erasmus University Rotterdam", "dates": "Expected July 2028" }
+  ],
+  "links": [
+    { "label": "LinkedIn", "url": "https://www.linkedin.com/in/manuel-suhrcke-80b9a9285" },
+    { "label": "GitHub", "url": "https://github.com/suhrckemanuel-del" }
+  ]
 }

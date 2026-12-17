@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Desktop</title>
+<title>Portfolio</title>
 <link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -11,46 +11,30 @@
 <link rel="stylesheet" href="os.css">
 </head>
 <body>
-<!-- The desktop inside the monitor. Read os/README.md before changing it.
-     Everything below is the idle state: it is seen across the room at about 220 px wide,
-     so it stays still and cheap. Programs and windows are added by shell.js. -->
-<div id="wall" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+<!-- The site inside the monitor. Read os/README.md before changing it.
+     The index below is what the room sees, at about 220 px wide: it stays still and cheap.
+     Pages (the registered programs) open over it in #page, added by shell.js. -->
+<div id="glow" aria-hidden="true"></div>
 
 <header id="bar">
-  <span id="bar-name"></span>
-  <nav id="bar-apps" aria-label="Programs"></nav>
-  <span id="bar-date"></span>
-  <span id="bar-time">00:00</span>
+  <a id="bar-name" href="#"></a>
+  <nav id="bar-apps" aria-label="Pages"><a class="pill" href="#" data-app="">Index</a></nav>
 </header>
 
-<main id="desk">
-  <div id="hero">
-    <div id="clock">00:00</div>
-    <div id="date">&nbsp;</div>
-    <div id="name">&nbsp;</div>
-    <div id="focus">&nbsp;</div>
-  </div>
-  <nav id="icons" aria-label="Programs on the desktop"></nav>
+<main id="home">
+  <section class="hero" aria-labelledby="statement">
+    <p class="kicker" id="kicker">&nbsp;</p>
+    <h1 id="statement"><span class="ln">&nbsp;</span></h1>
+    <p class="sub" id="sub">&nbsp;</p>
+  </section>
+  <section class="work" id="work" aria-labelledby="work-h">
+    <div class="head"><h2 id="work-h">Selected work</h2><span id="count"></span></div>
+    <ol id="rows"></ol>
+  </section>
+  <footer id="foot"><span id="foot-name"></span><span>Built with an AI agent.</span></footer>
 </main>
 
-<div id="windows"></div>
-
-<script>
-// The clock is set before the first paint and then once a minute. It is not a module,
-// so it does not wait for anything.
-(function () {
-  var pad = function (n) { return String(n).padStart(2, '0'); };
-  var set = function (id, text) { document.getElementById(id).textContent = text; };
-  function tick() {
-    var d = new Date(), t = pad(d.getHours()) + ':' + pad(d.getMinutes());
-    set('clock', t); set('bar-time', t);
-    set('date', d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }));
-    set('bar-date', d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }));
-    setTimeout(tick, 60000 - (d.getSeconds() * 1000 + d.getMilliseconds()) + 20);
-  }
-  tick();
-})();
-</script>
+<div id="page" hidden></div>
 <script type="module" src="shell.js"></script>
 </body>
 </html>
