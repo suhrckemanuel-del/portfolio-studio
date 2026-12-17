@@ -308,7 +308,12 @@ const keyButton = (text, fn) => {
   b.type = 'button'; b.textContent = text; b.addEventListener('click', fn); keys.append(b); return b;
 };
 const keyDesk = keyButton('Open the desktop', toDesktop);
-for (const item of shelf.items) {
+if (laptop) keyButton('Open the teaching hub', async () => {
+  if (mode === 'card') { closeCard(true); if (!reduced.matches) await director.go(deskShot(), 1.5, ease.inOut); }
+  flyIn(laptop);
+});
+// the shelf's projects, then what can be selected in the bookcase (library books and life objects, never the plain books)
+for (const item of [...shelf.items, ...bookcase.items.filter(i => !i.plain)]) {
   item.key = keyButton(item.project.title || item.project.id, () => {
     choose(item);
     if (current === item) ($('card-link').hidden ? $('card-close') : $('card-link')).focus({ preventScroll: true });
